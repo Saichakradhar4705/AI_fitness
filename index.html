@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitAI Coach - Intelligent Real-time Form Correction</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect x=%2210%22 y=%2240%22 width=%2280%22 height=%2220%22 rx=%225%22 fill=%22%23D4AF37%22/><rect x=%2225%22 y=%2220%22 width=%2210%22 height=%2260%22 rx=%225%22 fill=%22%23D4AF37%22/><rect x=%2265%22 y=%2220%22 width=%2210%22 height=%2260%22 rx=%225%22 fill=%22%23D4AF37%22/></svg>">
+</head>
+<body>
+  
+  <!-- Main Premium Header -->
+  <header>
+    <div class="logo">
+      <svg class="logo-svg" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; filter: drop-shadow(0 0 6px rgba(212,175,55,0.35)); margin-right: 0.4rem;">
+        <line x1="6" y1="12" x2="18" y2="12" />
+        <rect x="4" y="6" width="2" height="12" rx="1" fill="#D4AF37" />
+        <rect x="18" y="6" width="2" height="12" rx="1" fill="#D4AF37" />
+      </svg>
+      <span>FitAI Coach</span>
+    </div>
+  </header>
+
+  <!-- Main App Wrapper -->
+  <main class="app-container">
+
+    <!-- ================= TAB 1: COACH DASHBOARD ================= -->
+    <div id="dashboard-tab" class="tab-content active">
+      <div class="dashboard-grid">
+        
+        <!-- Left Section: Live Feed Viewport -->
+        <div class="feed-container">
+          <div class="video-card">
+            
+            <!-- ML Engine Loading Overlay -->
+            <div id="loading-overlay" class="loading-overlay">
+              <div class="spinner"></div>
+              <div id="loading-status" class="loading-text">Initializing local AI engine...</div>
+            </div>
+
+            <!-- Video Player Containers -->
+            <div class="video-wrapper" id="video-wrapper">
+              <video id="webcam" autoplay playsinline muted></video>
+              <video id="uploaded-video" playsinline controls style="display: none;"></video>
+              <canvas id="overlay-canvas"></canvas>
+            </div>
+
+            <!-- Glowing Form Alert Banner -->
+            <div id="hud-feedback" class="hud-feedback-banner hud-correct">
+              Position yourself in the camera view to start.
+            </div>
+          </div>
+
+          <!-- Bottom Control Bar -->
+          <div class="feed-controls">
+            <div style="display: flex; gap: 0.75rem; align-items: center;">
+              <button id="start-stop-btn" class="btn btn-primary">
+                <span>🟢</span> Start Session
+              </button>
+              <button id="reset-session-btn" class="btn btn-danger">
+                <span>🔄</span> Reset Stats
+              </button>
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; align-items: center;">
+              <!-- Mode selection (Webcam vs. Upload) -->
+              <div class="mode-selector">
+                <button id="mode-cam-btn" class="mode-btn active">Webcam</button>
+                <button id="mode-upload-btn" class="mode-btn">Upload Video</button>
+              </div>
+              
+              <!-- Video File Input -->
+              <label for="video-upload" class="btn" id="upload-label" style="display: none; cursor: pointer;">
+                <span>📁</span> Select Video
+              </label>
+              <input type="file" id="video-upload" accept="video/*" style="display: none;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Section: Metric Panels & Controls -->
+        <div class="dashboard-controls">
+          
+          <!-- Exercise Selectors -->
+          <div class="dashboard-card">
+            <div class="card-title">🏋️ Selected Exercise</div>
+            <div class="exercise-grid">
+              
+              <div class="exercise-card active" data-exercise="curl">
+                <span class="ex-icon">💪</span>
+                <span class="ex-name">Bicep Curl</span>
+                <span class="ex-desc">Tracks elbow flexion and arm swing.</span>
+              </div>
+              
+              <div class="exercise-card" data-exercise="squat">
+                <span class="ex-icon">🦵</span>
+                <span class="ex-name">Squat</span>
+                <span class="ex-desc">Analyzes knee depth and back tilt.</span>
+              </div>
+              
+              <div class="exercise-card" data-exercise="pushup">
+                <span class="ex-icon">🤸</span>
+                <span class="ex-name">Push-up</span>
+                <span class="ex-desc">Monitors elbow angles and spine alignment.</span>
+              </div>
+              
+              <div class="exercise-card" data-exercise="plank">
+                <span class="ex-icon">⏳</span>
+                <span class="ex-name">Plank</span>
+                <span class="ex-desc">Measures core alignment and timer logs.</span>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Real-Time Metrics Overview -->
+          <div class="dashboard-card">
+            <div class="card-title">📊 Live Session Metrics</div>
+            <div class="stats-panel">
+              
+              <!-- Repetition or Duration Block -->
+              <div class="stat-item">
+                <div class="stat-label" id="rep-label">Total Reps</div>
+                <div id="rep-count" class="stat-value">0</div>
+              </div>
+
+              <!-- Form score gauge -->
+              <div class="stat-item">
+                <div class="stat-label">Form Quality</div>
+                <div class="gauge-container">
+                  <svg class="gauge-svg" viewBox="0 0 100 100">
+                    <defs>
+                      <linearGradient id="gold-bronze-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#F5E3C8" />
+                        <stop offset="100%" stop-color="#D4AF37" />
+                      </linearGradient>
+                    </defs>
+                    <circle class="gauge-bg" cx="50" cy="50" r="40" fill="none" />
+                    <circle id="score-circle-dash" class="gauge-fill" cx="50" cy="50" r="40" fill="none" />
+                  </svg>
+                  <div id="score-value" class="gauge-text">100%</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Dynamic Real-time Joint Angle Gauge -->
+          <div class="dashboard-card angle-meter-card">
+            <div class="angle-header">
+              <span id="angle-label">Elbow Angle</span>
+              <span id="angle-value">0°</span>
+            </div>
+            <div class="angle-progress-bg">
+              <div id="angle-progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Monospaced Event Logger Terminal -->
+          <div class="dashboard-card terminal-card">
+            <div class="card-title">💻 Feedback Engine logs</div>
+            <div id="terminal-logs" class="terminal-logs">
+              <!-- Logs dynamically generated here -->
+            </div>
+          </div>
+
+          <!-- Workout History Table -->
+          <div class="dashboard-card history-section">
+            <div class="card-title" style="justify-content: space-between;">
+              <span>📅 Session History</span>
+              <button id="clear-history-btn" class="btn btn-danger" style="padding: 0.35rem 0.75rem; font-size: 0.8rem; border-radius: 8px;">
+                Clear
+              </button>
+            </div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date / Time</th>
+                    <th>Exercise</th>
+                    <th>Reps/Time</th>
+                    <th>Avg. Form</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <!-- History rows written dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- JS entry point -->
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
