@@ -18,6 +18,11 @@
       </svg>
       <span>FitAI Coach</span>
     </div>
+    
+    <div class="nav-tabs">
+      <button class="tab-btn active" data-tab="dashboard-tab">Coach Dashboard</button>
+      <button class="tab-btn" data-tab="planner-tab">AI Plan Generator</button>
+    </div>
   </header>
 
   <!-- Main App Wrapper -->
@@ -109,6 +114,12 @@
                 <span class="ex-desc">Measures core alignment and timer logs.</span>
               </div>
 
+              <div class="exercise-card" data-exercise="deadlift">
+                <span class="ex-icon">🏋️</span>
+                <span class="ex-name">Deadlift</span>
+                <span class="ex-desc">Monitors back angle, knee extension, and hip drive.</span>
+              </div>
+
             </div>
           </div>
 
@@ -189,6 +200,212 @@
           </div>
 
         </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: AI PLAN GENERATOR ================= -->
+    <div id="planner-tab" class="tab-content">
+      <div class="planner-grid">
+        
+        <!-- Left Section: Form inputs & Configuration -->
+        <div class="planner-form-container">
+          
+          <!-- NVIDIA API Settings Card -->
+          <div class="dashboard-card api-settings-card">
+            <div class="card-title">🔑 NVIDIA NIM API Settings</div>
+            <div class="form-row">
+              <div class="form-group" style="flex: 1; display: flex; flex-direction: column; gap: 0.4rem;">
+                <label for="api-key-input" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">NVIDIA API Key</label>
+                <input type="password" id="api-key-input" placeholder="nvapi-..." class="form-input">
+              </div>
+            </div>
+            <div class="form-row" style="margin-top: 1rem; display: flex; gap: 1rem; align-items: center; justify-content: space-between;">
+              <div class="form-group" style="flex: 0.7; display: flex; flex-direction: column; gap: 0.4rem;">
+                <label for="api-model-select" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">AI Model</label>
+                <select id="api-model-select" class="form-input">
+                  <option value="meta/llama-3.1-70b-instruct" selected>Llama 3.1 70B Instruct</option>
+                  <option value="nvidia/llama-3.1-nemotron-70b-instruct">Nemotron 70B Instruct</option>
+                  <option value="meta/llama-3.1-8b-instruct">Llama 3.1 8B Instruct</option>
+                </select>
+              </div>
+              <div class="form-group" style="flex: 0.3; align-items: flex-end; display: flex; flex-direction: column; gap: 0.4rem;">
+                <label for="demo-mode-toggle" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Demo Mode</label>
+                <label class="switch">
+                  <input type="checkbox" id="demo-mode-toggle" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="api-help-text" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.8rem; line-height: 1.4;">
+              No key? Keep <strong>Demo Mode</strong> enabled to generate plans instantly without an API call.
+            </div>
+          </div>
+
+          <!-- User Profiler Form Card -->
+          <div class="dashboard-card user-profile-card" style="margin-top: 1.5rem;">
+            <div class="card-title">📝 Your Fitness Profile</div>
+            <form id="plan-generation-form">
+              
+              <!-- Row 1: Physical Attributes -->
+              <div class="form-row-grid">
+                <div class="form-group">
+                  <label for="profile-gender">Gender</label>
+                  <select id="profile-gender" class="form-input" required>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="profile-age">Age (yrs)</label>
+                  <input type="number" id="profile-age" class="form-input" min="15" max="100" value="25" required>
+                </div>
+                <div class="form-group">
+                  <label for="profile-weight">Weight (kg)</label>
+                  <input type="number" id="profile-weight" class="form-input" min="30" max="250" value="70" required>
+                </div>
+                <div class="form-group">
+                  <label for="profile-height">Height (cm)</label>
+                  <input type="number" id="profile-height" class="form-input" min="100" max="250" value="175" required>
+                </div>
+              </div>
+
+              <!-- Row 2: Goals & Activity -->
+              <div class="form-row-grid" style="margin-top: 1.25rem;">
+                <div class="form-group">
+                  <label for="profile-goal">Primary Goal</label>
+                  <select id="profile-goal" class="form-input" required>
+                    <option value="Fat Loss">Lose Fat / Weight Loss</option>
+                    <option value="Muscle Gain" selected>Build Muscle / Hypertrophy</option>
+                    <option value="Strength">Increase Strength / Power</option>
+                    <option value="Endurance">Endurance & Conditioning</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="profile-activity">Activity Level</label>
+                  <select id="profile-activity" class="form-input" required>
+                    <option value="Sedentary">Sedentary (desk job)</option>
+                    <option value="Lightly Active">Lightly Active (1-3 days/wk)</option>
+                    <option value="Moderately Active" selected>Moderately Active (3-5 days/wk)</option>
+                    <option value="Very Active">Very Active (6-7 days/wk)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="profile-frequency">Frequency</label>
+                  <select id="profile-frequency" class="form-input" required>
+                    <option value="2 Days/Week">2 Days/Week</option>
+                    <option value="3 Days/Week" selected>3 Days/Week</option>
+                    <option value="4 Days/Week">4 Days/Week</option>
+                    <option value="5 Days/Week">5 Days/Week</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="profile-equipment">Equipment</label>
+                  <select id="profile-equipment" class="form-input" required>
+                    <option value="Full Gym" selected>Full Gym / Barbells</option>
+                    <option value="Dumbbells Only">Dumbbells Only</option>
+                    <option value="Bodyweight Only">Bodyweight Only</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Row 3: Nutrition Preferences -->
+              <div class="form-row-grid" style="margin-top: 1.25rem;">
+                <div class="form-group" style="grid-column: span 2;">
+                  <label for="profile-diet">Dietary Preference</label>
+                  <select id="profile-diet" class="form-input" required>
+                    <option value="Balanced" selected>Standard / Balanced</option>
+                    <option value="Vegetarian">Vegetarian</option>
+                    <option value="Vegan">Vegan</option>
+                    <option value="Keto (Low-carb)">Keto (Low-carb)</option>
+                    <option value="High Protein">High Protein / Clean Eating</option>
+                  </select>
+                </div>
+                <div class="form-group" style="grid-column: span 2;">
+                  <label for="profile-allergies">Allergies / Exclusions</label>
+                  <input type="text" id="profile-allergies" class="form-input" placeholder="e.g. Gluten-free, Peanuts, None">
+                </div>
+              </div>
+
+              <!-- Submit Button -->
+              <button type="submit" id="generate-plan-btn" class="btn btn-primary" style="width: 100%; margin-top: 1.5rem; height: 3.2rem; justify-content: center; font-size: 1rem;">
+                ✨ Generate Customized Plan
+              </button>
+
+            </form>
+          </div>
+
+        </div>
+
+        <!-- Right Section: Results Display & Plan Outputs -->
+        <div class="planner-results-container">
+          
+          <!-- Loading Card -->
+          <div id="planner-loading-card" class="planner-loading-card" style="display: none;">
+            <div class="spinner"></div>
+            <div id="planner-loading-status" class="loading-text" style="margin-top: 1rem;">Analyzing your metrics...</div>
+            <div class="planner-loading-subtext" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.4rem;">Optimizing workout splits and daily macros via NVIDIA NIM AI</div>
+          </div>
+
+          <!-- Empty State (No plan generated yet) -->
+          <div id="planner-empty-state" class="dashboard-card empty-plan-card" style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 4rem 2rem; min-height: 400px; gap: 1rem;">
+            <span class="empty-icon" style="font-size: 4rem; filter: drop-shadow(0 0 10px rgba(212,175,55,0.15));">📋</span>
+            <h3 style="font-family: var(--font-logo); font-size: 1.5rem; color: var(--primary);">No Active Fitness Plan</h3>
+            <p style="color: var(--text-muted); max-width: 400px; font-size: 0.9rem; line-height: 1.6;">Fill out your fitness profile on the left and click <strong>"Generate Customized Plan"</strong> to create your AI-tailored workout split and daily dietary guide.</p>
+          </div>
+
+          <!-- Plan Display (Hidden initially) -->
+          <div id="planner-output-card" class="planner-output-card" style="display: none;">
+            
+            <div class="plan-actions-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-light);">
+              <div class="plan-title-info">
+                <h2 id="generated-plan-title" style="font-family: var(--font-logo); font-size: 1.6rem; color: var(--primary); margin: 0;">Your Custom Plan</h2>
+                <div id="generated-plan-meta" class="plan-subtitle" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Goal: Muscle Gain</div>
+              </div>
+              <div class="plan-action-buttons" style="display: flex; gap: 0.75rem;">
+                <button id="save-plan-btn" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.8rem; border-radius: 6px;">
+                  💾 Save to History
+                </button>
+                <button id="copy-plan-btn" class="btn" style="padding: 0.5rem 1rem; font-size: 0.8rem; border-radius: 6px;">
+                  📋 Copy Text
+                </button>
+              </div>
+            </div>
+
+            <!-- Double-column Split of Plans -->
+            <div class="plan-split-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+              
+              <!-- Workout Column -->
+              <div class="plan-column" style="background: rgba(197, 168, 128, 0.005); border: 1px solid var(--border-light); border-radius: 10px; padding: 1.5rem; max-height: 600px; overflow-y: auto;">
+                <div class="plan-column-header" style="font-family: var(--font-logo); font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">🏋️ Workout Split & Routine</div>
+                <div id="workout-plan-content" class="plan-text-content" style="font-size: 0.9rem; line-height: 1.6; color: var(--text-glow);">
+                  <!-- Injected via JS -->
+                </div>
+              </div>
+
+              <!-- Diet Column -->
+              <div class="plan-column" style="background: rgba(197, 168, 128, 0.005); border: 1px solid var(--border-light); border-radius: 10px; padding: 1.5rem; max-height: 600px; overflow-y: auto;">
+                <div class="plan-column-header" style="font-family: var(--font-logo); font-size: 1.25rem; font-weight: 700; color: var(--primary); margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">🥗 Calories & Meal Plan</div>
+                <div id="diet-plan-content" class="plan-text-content" style="font-size: 0.9rem; line-height: 1.6; color: var(--text-glow);">
+                  <!-- Injected via JS -->
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Saved Plans History Card -->
+          <div class="dashboard-card saved-plans-card" style="margin-top: 1.5rem;">
+            <div class="card-title">📅 Saved Plan History</div>
+            <div class="saved-plans-list" id="saved-plans-list" style="display: flex; flex-direction: column; gap: 0.8rem; max-height: 300px; overflow-y: auto;">
+              <!-- Dynamically populated -->
+              <div class="empty-history-text" style="font-size: 0.85rem; color: var(--text-muted); text-align: center; padding: 1.5rem 0;">No saved plans yet.</div>
+            </div>
+          </div>
+
+        </div>
+
       </div>
     </div>
   </main>

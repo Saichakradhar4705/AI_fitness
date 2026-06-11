@@ -566,3 +566,134 @@ export class PlankAnalyzer {
     };
   }
 }
+
+export class DeadliftAnalyzer {
+  constructor() {
+    this.name = "Deadlift";
+    this.repCount = 0;
+    this.state = "STAND"; // STAND, DOWN
+    this.feedback = "Stand upright to start.";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+    this.reachedSetup = false;
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "STAND";
+    this.feedback = "Stand upright to start.";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+    this.reachedSetup = false;
+  }
+
+  analyze(landmarks) {
+    // Left side: Shoulder(11), Hip(23), Knee(25), Ankle(27)
+    // Right side: Shoulder(12), Hip(24), Knee(26), Ankle(28)
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 23, 25, 27]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 24, 26, 28]);
+
+    if (!leftVisible && !rightVisible) {
+      this.feedback = "Position your full body profile in the frame.";
+      return { 
+        feedback: this.feedback, 
+        repCount: this.repCount, 
+        formScore: this.formScore, 
+        currentAngle: 0,
+        highlightJoints: []
+      };
+    }
+
+    const side = (rightVisible && (!leftVisible || landmarks[26].visibility > landmarks[25].visibility)) ? "right" : "left";
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+
+    // Calculate joint angles
+    const kneeAngle = calculateAngle(hip, knee, ankle);
+    const hipAngle = calculateAngle(shoulder, hip, knee);
+    const backAngle = calculateVerticalAngle(shoulder, hip);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good back position.";
+    const jointsToHighlight = [];
+
+    // Form warning: Hips rising too fast (Stripper deadlift)
+    // Knees are almost straight, but hip is still closed and torso is forward
+    if (kneeAngle > 150 && hipAngle < 130 && backAngle > 35) {
+      isCorrectForm = false;
+      localFeedback = "Hips rising too fast! Keep chest up and drive legs.";
+      this.currentRepWarnings.add("hips_rising_fast");
+      jointsToHighlight.push(hipIdx, kneeIdx, shoulderIdx);
+    }
+
+    // Form warning: Spine rounding / Leaning too far forward / Too horizontal back
+    if (backAngle > 75) {
+      isCorrectForm = false;
+      localFeedback = "Keep chest up! Back is too horizontal.";
+      this.currentRepWarnings.add("back_too_horizontal");
+      jointsToHighlight.push(shoulderIdx, hipIdx);
+    }
+
+    // State Machine
+    if (this.state === "STAND") {
+      // Transition to DOWN when user bends down to grab the bar
+      if (kneeAngle < 130 && hipAngle < 115) {
+        this.state = "DOWN";
+        this.reachedSetup = true;
+        localFeedback = "Bottom position. Pull up to lift!";
+      }
+    } else if (this.state === "DOWN") {
+      // Transition back to STAND when they lockout at the top
+      if (kneeAngle > 160 && hipAngle > 155 && backAngle < 20) {
+        this.state = "STAND";
+        this.repCount++;
+        
+        let repScore = 100;
+        if (this.currentRepWarnings.has("hips_rising_fast")) repScore -= 40;
+        if (this.currentRepWarnings.has("back_too_horizontal")) repScore -= 30;
+        
+        this.repScores.push(repScore);
+
+        const total = this.repScores.reduce((sum, score) => sum + score, 0);
+        this.formScore = Math.round(total / this.repScores.length);
+        
+        let issues = [];
+        if (this.currentRepWarnings.has("hips_rising_fast")) issues.push("Watch hips");
+        if (this.currentRepWarnings.has("back_too_horizontal")) issues.push("Flat back");
+        
+        localFeedback = `Rep ${this.repCount} complete! Form: ${repScore === 100 ? 'Excellent' : issues.join(', ')}`;
+        this.currentRepWarnings.clear();
+      }
+    }
+
+    this.feedback = localFeedback;
+
+    // We can map metricPercent to show how upright the torso is (0% = horizontal/bent, 100% = upright/vertical)
+    // backAngle ranges from ~0° (upright) to ~80° (bent)
+    const metricPercent = Math.min(100, Math.max(0, ((80 - backAngle) / 80) * 100));
+
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(backAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm: isCorrectForm,
+      metricLabel: "Back Angle",
+      metricValue: `${Math.round(backAngle)}°`,
+      metricPercent: metricPercent
+    };
+  }
+}
+
