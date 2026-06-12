@@ -22,7 +22,7 @@
 
 - **⚡ Client-Side Pose Estimation**: Powered by Google MediaPipe's Pose Landmarker model running on WebAssembly (WASM) and GPU-accelerated environments, delivering near-zero latency inference.
 - **🎙️ Real-time Audio Coaching**: Utilizes the Web Speech API's voice synthesis engine to announce reps, track timer holds, and speak instant corrective coaching tips.
-- **🧠 AI Workout & Diet Planner**: Integrates with the **NVIDIA NIM API** (defaulting to Llama-3.1-70b-instruct) to generate highly personalized daily routines and nutritional budgets (including TDEE, custom macro ratios, and allergen/ingredient exclusions). Includes a local calculation fallback (Demo Mode).
+- **🧠 AI Chat Assistant**: Integrates with the **NVIDIA NIM API** (defaulting to Llama-3.1-70b-instruct) to provide interactive, conversational guidance for workout programs, exercises, and nutrition. Strictly configured to only answer fitness and diet queries.
 - **📊 Interactive HUD Overlay Canvas**:
   - *Skeletal Overlay*: Real-time canvas overlay rendering key nodes and bones (color-coded Gold for correct form, Crimson for violating joints).
   - *Progress Angle Meter*: Beautiful SVG-based circle gauge tracking joint range of motion and form score.
@@ -66,7 +66,7 @@ graph TD
     J -->|Skeletal Overlay Canvas| K[Visual HUD Display]
     J -->|Dynamic Alerts & Meters| K
     J -->|Audio Feedback Queue| L[Web Speech Synth]
-    M[User Profile Form] -->|NVIDIA NIM API / Demo Fallback| N[AI Planner Card]
+    M[Chat Input & Suggestions] -->|NVIDIA NIM API| N[AI Chat Bubble]
 ```
 
 ---
@@ -119,12 +119,9 @@ stateDiagram-v2
 ### 3. Audio Rate Throttling
 To prevent overlapping speech and speech synthesizer flooding, voice tips are regulated via a smart queue system with a **3.5s throttle window** for general corrections. Urgent milestones like rep completion bypass the throttle to ensure immediate audio confirmation.
 
-### 4. NVIDIA NIM & Local Planner Fallback
-- **API Mode**: Queries Llama-3.1-70b-instruct hosted on NVIDIA's API surface with custom system instructions, parsing HTML splits using delimiters (`[WORKOUT_PLAN_START]`, `[DIET_PLAN_START]`).
-- **Demo Mode**: Computes the Mifflin-St Jeor equation to estimate BMR:
-  $$\text{BMR}_{\text{male}} = 10W + 6.25H - 5A + 5$$
-  $$\text{BMR}_{\text{female}} = 10W + 6.25H - 5A - 161$$
-  *Where $W$ is weight (kg), $H$ is height (cm), and $A$ is age (years).* It adjusts for activity level, goals (fat loss: $-500\text{ kcal}$, muscle gain: $+300\text{ kcal}$), and generates custom macro ratios based on selected diet patterns (e.g. Keto, High Protein).
+### 4. NVIDIA NIM Chat Pipeline
+- **Profile-Driven Context**: Dynamically injects the user's input **Height (cm)** and **Weight (kg)** into the system prompt. This guides the AI to personalize exercise splits, calorie targets, and meal plans specifically to the user's measurements.
+- **Strict Scope Enforcer**: Sends full conversational context (`chatHistory`) to Llama-3.1-70b-instruct on the NVIDIA NIM API. A strict system instruction prompt restricts responses strictly to workouts, exercise form, and nutrition, gracefully declining other topics.
 
 ---
 

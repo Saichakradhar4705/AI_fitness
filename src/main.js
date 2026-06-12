@@ -413,146 +413,180 @@ function setupTabNavigation() {
   });
 }
 
-// AI Diet & Workout Plan Generator Logic
+// AI Diet & Workout Chatbot Assistant Logic
 function setupPlanner() {
-  const plannerForm = document.getElementById("plan-generation-form");
-  const demoToggle = document.getElementById("demo-mode-toggle");
-  const apiKeyInput = document.getElementById("api-key-input");
-  
-  // Load saved configuration from localStorage
-  const savedKey = localStorage.getItem("nvapi_key") || "";
-  if (savedKey) {
-    apiKeyInput.value = savedKey;
-  }
-  const savedModel = localStorage.getItem("nvapi_model") || "meta/llama-3.1-70b-instruct";
-  document.getElementById("api-model-select").value = savedModel;
-  
-  const savedDemoMode = localStorage.getItem("nvapi_demo_mode");
-  if (savedDemoMode !== null) {
-    demoToggle.checked = savedDemoMode === "true";
-  }
+  const profileHeightInput = document.getElementById("profile-height");
+  const profileWeightInput = document.getElementById("profile-weight");
 
-  // Load plan history list
-  renderSavedPlans();
+  const chatMessages = document.getElementById("chat-messages");
+  const chatUserInput = document.getElementById("chat-user-input");
+  const chatSendBtn = document.getElementById("chat-send-btn");
+  const chatClearBtn = document.getElementById("chat-clear-btn");
+  const chatTyping = document.getElementById("chat-typing");
+  const suggestionPills = document.querySelectorAll(".suggestion-pill");
 
-  plannerForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  // Load saved height and weight from localStorage if they exist, or set defaults
+  const savedHeight = localStorage.getItem("profile_height") || "175";
+  const savedWeight = localStorage.getItem("profile_weight") || "70";
+  if (profileHeightInput) profileHeightInput.value = savedHeight;
+  if (profileWeightInput) profileWeightInput.value = savedWeight;
+
+  const saveProfileSettings = () => {
+    if (profileHeightInput && profileWeightInput) {
+      localStorage.setItem("profile_height", profileHeightInput.value.trim());
+      localStorage.setItem("profile_weight", profileWeightInput.value.trim());
+    }
+  };
+
+  if (profileHeightInput) profileHeightInput.addEventListener("change", saveProfileSettings);
+  if (profileWeightInput) profileWeightInput.addEventListener("change", saveProfileSettings);
+
+  // Constants for API call
+  const apiKey = import.meta.env.VITE_NVIDIA_API_KEY || "";
+  const model = "meta/llama-3.1-70b-instruct";
+
+  // Conversation history array
+  let chatHistory = [];
+
+  // Initialize/update system instruction prompt with height/weight
+  const updateSystemPrompt = () => {
+    const height = profileHeightInput ? profileHeightInput.value : "175";
+    const weight = profileWeightInput ? profileWeightInput.value : "70";
+
+    const systemPromptContent = `You are FitAI Coach, an expert fitness trainer and sports nutritionist.
+The user's current physical profile is: Height: ${height} cm, Weight: ${weight} kg.
+You MUST customize all exercise recommendations, workout routines, calorie calculations, and meal plans specifically to this profile.
+You ONLY answer questions related to workouts, exercise form, fitness routines, diet plans, recipes, and sports nutrition. If the user asks about any other topic (such as general knowledge, coding, math, history, general chat, programming, jokes, etc.), you must politely decline to answer and state that you are only qualified to help with fitness, workouts, and diet. Keep your answers concise, structured, practical, and highly encouraging. Format your responses using HTML tags (like <h3>, <strong>, <ul>, and <li>) instead of markdown symbols so they render beautifully in the UI.`;
+
+    if (chatHistory.length === 0) {
+      chatHistory.push({ role: "system", content: systemPromptContent });
+    } else {
+      chatHistory[0].content = systemPromptContent;
+    }
+  };
+
+  // Helper to add a message bubble to the chat container
+  function addMessageToUI(sender, htmlContent) {
+    if (!chatMessages) return;
+
+    const messageDiv = document.createElement("div");
+    messageDiv.className = `chat-message ${sender}`;
     
-    const isDemoMode = demoToggle.checked;
-    const apiKey = apiKeyInput.value.trim();
-    const model = document.getElementById("api-model-select").value;
-
-    // Save configurations
-    localStorage.setItem("nvapi_key", apiKey);
-    localStorage.setItem("nvapi_model", model);
-    localStorage.setItem("nvapi_demo_mode", isDemoMode);
-
-    if (!isDemoMode && !apiKey) {
-      alert("Please enter your NVIDIA API Key or enable Demo Mode to proceed.");
-      return;
+    // Format fallbacks (e.g. LLM uses standard markdown bold/breaks)
+    let cleanHtml = htmlContent;
+    if (!cleanHtml.includes("<p>") && !cleanHtml.includes("<h3>") && !cleanHtml.includes("<ul>")) {
+      cleanHtml = cleanHtml
+        .replace(/\n/g, "<br>")
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*(.*?)\*/g, "<em>$1</em>");
     }
 
-    // Collect profile data
-    const profile = {
-      gender: document.getElementById("profile-gender").value,
-      age: parseInt(document.getElementById("profile-age").value),
-      weight: parseFloat(document.getElementById("profile-weight").value),
-      height: parseFloat(document.getElementById("profile-height").value),
-      goal: document.getElementById("profile-goal").value,
-      activity: document.getElementById("profile-activity").value,
-      frequency: document.getElementById("profile-frequency").value,
-      equipment: document.getElementById("profile-equipment").value,
-      diet: document.getElementById("profile-diet").value,
-      allergies: document.getElementById("profile-allergies").value.trim() || "None"
-    };
+    messageDiv.innerHTML = `<div class="msg-bubble">${cleanHtml}</div>`;
+    chatMessages.appendChild(messageDiv);
+    
+    // Scroll to bottom
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
 
-    // Show loading card
-    document.getElementById("planner-empty-state").style.display = "none";
-    document.getElementById("planner-output-card").style.display = "none";
-    const loadingCard = document.getElementById("planner-loading-card");
-    const loadingStatus = document.getElementById("planner-loading-status");
-    loadingCard.style.display = "flex";
+  // Handle sending a message
+  async function handleSendMessage(customText = null) {
+    const text = customText !== null ? customText : chatUserInput.value.trim();
+    if (!text) return;
 
-    // Dynamic loading updates
-    const stages = [
-      "Analyzing physical profile...",
-      "Calibrating daily energy expenditure (TDEE)...",
-      "Drafting custom workout splits...",
-      "Formulating nutrient macros...",
-      "Optimizing meal schedule...",
-      "Polishing final custom plan..."
-    ];
-    let stageIdx = 0;
-    loadingStatus.textContent = stages[0];
-    const stageInterval = setInterval(() => {
-      stageIdx = (stageIdx + 1) % stages.length;
-      loadingStatus.textContent = stages[stageIdx];
-    }, 1200);
+    if (customText === null) {
+      chatUserInput.value = "";
+    }
+
+    // Ensure system prompt is initialized with up-to-date height & weight
+    updateSystemPrompt();
+
+    // Add user message to UI
+    addMessageToUI("user", text);
+
+    // Save user message to history
+    chatHistory.push({ role: "user", content: text });
+
+    // Show typing indicator
+    if (chatTyping) {
+      chatTyping.style.display = "flex";
+    }
+    chatMessages.scrollTop = chatMessages.scrollHeight;
 
     try {
-      let result;
-      if (isDemoMode) {
-        result = await generateDemoPlan(profile);
-      } else {
-        result = await fetchNvidiaPlan(profile, apiKey, model);
+      // Direct NVIDIA API mode
+      const reply = await fetchChatbotResponseFromNvidia(chatHistory, apiKey, model);
+
+      // Hide typing indicator
+      if (chatTyping) {
+        chatTyping.style.display = "none";
       }
 
-      clearInterval(stageInterval);
-      loadingCard.style.display = "none";
-      displayPlan(profile, result);
+      // Render assistant reply in UI
+      addMessageToUI("assistant", reply);
+
+      // Add to history
+      chatHistory.push({ role: "assistant", content: reply });
 
     } catch (err) {
-      clearInterval(stageInterval);
-      loadingCard.style.display = "none";
-      document.getElementById("planner-empty-state").style.display = "flex";
-      alert(`Failed to generate plan: ${err.message}`);
-      ui.logTerminal(`Plan Generation Error: ${err.message}`, "error");
+      if (chatTyping) {
+        chatTyping.style.display = "none";
+      }
+      const errorMsg = `<strong>Error:</strong> Failed to fetch response. ${err.message}`;
+      addMessageToUI("assistant", errorMsg);
+      ui.logTerminal(`Chat Error: ${err.message}`, "error");
     }
-  });
+  }
 
-  // Action: Save Plan
-  document.getElementById("save-plan-btn").addEventListener("click", () => {
-    const activePlan = window.currentGeneratedPlan;
-    if (!activePlan) return;
+  // Bind UI Events
+  if (chatSendBtn) {
+    chatSendBtn.addEventListener("click", () => handleSendMessage());
+  }
+  
+  if (chatUserInput) {
+    chatUserInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        handleSendMessage();
+      }
+    });
+  }
 
-    savePlanToHistory(activePlan);
-  });
+  if (chatClearBtn) {
+    chatClearBtn.addEventListener("click", () => {
+      if (confirm("Are you sure you want to clear the conversation history?")) {
+        chatMessages.innerHTML = `
+          <div class="chat-message assistant">
+            <div class="msg-bubble">
+              <h3>Welcome to the FitAI Chat Assistant! 🏋️🥗</h3>
+              I am your dedicated AI fitness trainer and sports nutritionist. I can help you with:
+              <ul>
+                <li>Customized workout splits and routines</li>
+                <li>Dietary planning, calorie budgets, and meal recipes</li>
+                <li>Exercise execution and form alignment tips</li>
+              </ul>
+              <strong>Note:</strong> I am strictly configured to only discuss fitness, exercise, and nutrition.
+              <br><br>
+              How can I help you today?
+            </div>
+          </div>
+        `;
+        chatHistory = [];
+        updateSystemPrompt();
+      }
+    });
+  }
 
-  // Action: Copy Plan Text
-  document.getElementById("copy-plan-btn").addEventListener("click", () => {
-    const activePlan = window.currentGeneratedPlan;
-    if (!activePlan) return;
-
-    const fullText = `GOAL: ${activePlan.goal}\n\n--- WORKOUT SPLIT ---\n${activePlan.workoutRaw}\n\n--- DIET PLAN ---\n${activePlan.dietRaw}`;
-    navigator.clipboard.writeText(fullText).then(() => {
-      alert("Plan copied to clipboard!");
-    }).catch(err => {
-      console.error("Copy failed:", err);
+  // Suggestion pills handler
+  suggestionPills.forEach(pill => {
+    pill.addEventListener("click", () => {
+      const prompt = pill.getAttribute("data-prompt");
+      handleSendMessage(prompt);
     });
   });
 }
 
-// Query NVIDIA integrate NIM API
-async function fetchNvidiaPlan(profile, apiKey, model) {
-  const userPrompt = `Generate a fully customized diet and workout plan based on this user profile:
-- Gender: ${profile.gender}
-- Age: ${profile.age} years old
-- Weight: ${profile.weight} kg
-- Height: ${profile.height} cm
-- Primary Goal: ${profile.goal}
-- Activity Level: ${profile.activity}
-- Workout Frequency: ${profile.frequency}
-- Equipment Available: ${profile.equipment}
-- Dietary Preference: ${profile.diet}
-- Allergies/Restrictions: ${profile.allergies}
-
-Please provide the plan divided strictly into two separate parts using the special delimiters [WORKOUT_PLAN_START], [WORKOUT_PLAN_END], [DIET_PLAN_START], and [DIET_PLAN_END].
-
-Inside [WORKOUT_PLAN_START] and [WORKOUT_PLAN_END], generate a daily workout program matching the equipment and frequency. Use HTML tags (like <h3> for days/sections, <strong>, and <ul>/<li> for lists of exercises, sets, and reps) to structure it beautifully without using any markdown symbols.
-
-Inside [DIET_PLAN_START] and [DIET_PLAN_END], generate a nutritional plan. Calculate their estimated TDEE and target calories/macros. Provide a meal split (Breakfast, Lunch, Dinner, Snacks) with calories and macros for each meal matching their dietary preference and avoiding any allergies. Use HTML tags (<h3>, <strong>, <ul>, <li>) to structure it beautifully without using any markdown symbols.`;
-
-  const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+// NVIDIA NIM Chat Completion API fetcher
+async function fetchChatbotResponseFromNvidia(history, apiKey, model) {
+  const response = await fetch("/api-nvidia/v1/chat/completions", {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${apiKey}`,
@@ -560,18 +594,9 @@ Inside [DIET_PLAN_START] and [DIET_PLAN_END], generate a nutritional plan. Calcu
     },
     body: JSON.stringify({
       model: model,
-      messages: [
-        {
-          role: "system",
-          content: "You are an expert fitness coach and sports nutritionist. You generate highly detailed, personalized workout routines and meal plans. You always output responses that strictly use HTML elements for formatting and include the required delimiters: [WORKOUT_PLAN_START], [WORKOUT_PLAN_END], [DIET_PLAN_START], and [DIET_PLAN_END]."
-        },
-        {
-          role: "user",
-          content: userPrompt
-        }
-      ],
-      temperature: 0.2,
-      max_tokens: 1500
+      messages: history,
+      temperature: 0.3,
+      max_tokens: 1000
     })
   });
 
@@ -581,343 +606,7 @@ Inside [DIET_PLAN_START] and [DIET_PLAN_END], generate a nutritional plan. Calcu
   }
 
   const data = await response.json();
-  const text = data.choices[0]?.message?.content || "";
-
-  // Extract sections using regex
-  const workoutMatch = text.match(/\[WORKOUT_PLAN_START\]([\s\S]*?)\[WORKOUT_PLAN_END\]/);
-  const dietMatch = text.match(/\[DIET_PLAN_START\]([\s\S]*?)\[DIET_PLAN_END\]/);
-
-  if (!workoutMatch || !dietMatch) {
-    console.warn("Could not find delimiters in Nvidia response, using fallback parsing.");
-    return fallbackParseResponse(text);
-  }
-
-  return {
-    workoutHtml: workoutMatch[1].trim(),
-    dietHtml: dietMatch[1].trim(),
-    workoutRaw: workoutMatch[1].replace(/<[^>]*>/g, '').trim(),
-    dietRaw: dietMatch[1].replace(/<[^>]*>/g, '').trim()
-  };
-}
-
-function fallbackParseResponse(text) {
-  const halfLength = Math.floor(text.length / 2);
-  const cleanHtml = text
-    .replace(/\n/g, '<br>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>');
-  
-  return {
-    workoutHtml: `<h3>Workout Plan</h3><p>${cleanHtml.substring(0, halfLength)}</p>`,
-    dietHtml: `<h3>Diet Plan</h3><p>${cleanHtml.substring(halfLength)}</p>`,
-    workoutRaw: text.substring(0, halfLength),
-    dietRaw: text.substring(halfLength)
-  };
-}
-
-// Local Customized Plan Generator (Demo Mode fallback)
-async function generateDemoPlan(profile) {
-  // Simulate delay for realism
-  await new Promise(resolve => setTimeout(resolve, 2200));
-
-  // TDEE calculation (Mifflin-St Jeor)
-  let bmr = 10 * profile.weight + 6.25 * profile.height - 5 * profile.age;
-  if (profile.gender === "Male") bmr += 5;
-  else if (profile.gender === "Female") bmr -= 161;
-  
-  let multiplier = 1.2;
-  if (profile.activity === "Lightly Active") multiplier = 1.375;
-  else if (profile.activity === "Moderately Active") multiplier = 1.55;
-  else if (profile.activity === "Very Active") multiplier = 1.725;
-
-  const tdee = Math.round(bmr * multiplier);
-
-  // Target calories based on goal
-  let targetCalories = tdee;
-  if (profile.goal === "Fat Loss") {
-    targetCalories = tdee - 500;
-  } else if (profile.goal === "Muscle Gain") {
-    targetCalories = tdee + 300;
-  } else if (profile.goal === "Strength") {
-    targetCalories = tdee + 150;
-  }
-
-  // Calculate macros
-  let pRatio = 0.3, cRatio = 0.4, fRatio = 0.3;
-  if (profile.diet === "Keto (Low-carb)") {
-    pRatio = 0.25; cRatio = 0.05; fRatio = 0.7;
-  } else if (profile.diet === "High Protein") {
-    pRatio = 0.4; cRatio = 0.35; fRatio = 0.25;
-  }
-
-  const pGrams = Math.round((targetCalories * pRatio) / 4);
-  const cGrams = Math.round((targetCalories * cRatio) / 4);
-  const fGrams = Math.round((targetCalories * fRatio) / 9);
-
-  let workoutHtml = "";
-  if (profile.equipment === "Bodyweight Only") {
-    workoutHtml = `
-      <h3>Bodyweight / Calisthenics Program</h3>
-      <p>Rest 60-90s between sets. Focus on form control and core engagement.</p>
-      
-      <h3>Day 1: Upper Body Push & Pull</h3>
-      <ul>
-        <li><strong>Decline Push-ups</strong>: 3 sets x 10-15 reps (Chest focus)</li>
-        <li><strong>Inverted Bodyweight Rows</strong>: 3 sets x 8-12 reps (Lats focus)</li>
-        <li><strong>Pike Push-ups</strong>: 3 sets x 8-10 reps (Shoulders focus)</li>
-        <li><strong>Pull-ups / Chin-ups</strong>: 3 sets x Max reps (Upper back & biceps)</li>
-        <li><strong>Plank Hold</strong>: 3 sets x 45-60 seconds (Core stability)</li>
-      </ul>
-
-      <h3>Day 2: Lower Body & Core</h3>
-      <ul>
-        <li><strong>Bodyweight Squats</strong>: 4 sets x 15-20 reps (Quadriceps & glutes)</li>
-        <li><strong>Single-Leg Romanian Deadlifts</strong>: 3 sets x 10-12 reps/side (Hamstrings)</li>
-        <li><strong>Walking Lunges</strong>: 3 sets x 12 reps/side (Quads & balance)</li>
-        <li><strong>Calf Raises (on step)</strong>: 3 sets x 15-20 reps (Calves)</li>
-        <li><strong>Bicycle Crunches</strong>: 3 sets x 15-20 reps (Abs)</li>
-      </ul>
-
-      <h3>Day 3: Full Body Conditioning</h3>
-      <ul>
-        <li><strong>Burpees</strong>: 3 sets x 10 reps (Cardio & power)</li>
-        <li><strong>Glute Bridges</strong>: 3 sets x 15 reps (Glutes & lower back)</li>
-        <li><strong>Diamond Push-ups</strong>: 3 sets x 8-12 reps (Triceps & inner chest)</li>
-        <li><strong>Superman Holds</strong>: 3 sets x 30 seconds (Lower back)</li>
-        <li><strong>Mountain Climbers</strong>: 3 sets x 40 seconds (Conditioning)</li>
-      </ul>
-    `;
-  } else if (profile.equipment === "Dumbbells Only") {
-    workoutHtml = `
-      <h3>Dumbbell-Only Training Guide</h3>
-      <p>Maximize mechanical tension using dumbbells. Rest 90 seconds between sets.</p>
-
-      <h3>Day 1: Push Day (Chest, Shoulders, Triceps)</h3>
-      <ul>
-        <li><strong>Dumbbell Flat Press</strong>: 4 sets x 8-12 reps (Chest hypertrophy)</li>
-        <li><strong>Dumbbell Overhead Press</strong>: 3 sets x 10-12 reps (Shoulders)</li>
-        <li><strong>Dumbbell Incline Flyes</strong>: 3 sets x 12 reps (Upper chest)</li>
-        <li><strong>Dumbbell Lateral Raises</strong>: 3 sets x 12-15 reps (Lateral delts)</li>
-        <li><strong>Overhead Dumbbell Extension</strong>: 3 sets x 10-12 reps (Triceps)</li>
-      </ul>
-
-      <h3>Day 2: Pull Day (Back, Biceps, Rear Delts)</h3>
-      <ul>
-        <li><strong>Dumbbell Bent-over Rows</strong>: 4 sets x 8-12 reps (Upper back thickness)</li>
-        <li><strong>One-arm Dumbbell Rows</strong>: 3 sets x 10 reps/side (Lats focus)</li>
-        <li><strong>Dumbbell Bicep Curls</strong>: 3 sets x 12 reps (Biceps brachii)</li>
-        <li><strong>Dumbbell Hammer Curls</strong>: 3 sets x 10-12 reps (Brachialis)</li>
-        <li><strong>Dumbbell Rear Delt Flyes</strong>: 3 sets x 12-15 reps (Rear delts)</li>
-      </ul>
-
-      <h3>Day 3: Legs & Core</h3>
-      <ul>
-        <li><strong>Goblet Squats</strong>: 4 sets x 10-12 reps (Quads & core)</li>
-        <li><strong>Dumbbell Romanian Deadlifts</strong>: 4 sets x 8-12 reps (Hamstrings & glutes)</li>
-        <li><strong>Dumbbell Bulgarian Split Squats</strong>: 3 sets x 8-10 reps/side (Quads & glutes)</li>
-        <li><strong>Standing Calf Raises</strong>: 3 sets x 15 reps (Calves)</li>
-        <li><strong>Russian Twists (weighted)</strong>: 3 sets x 20 reps (Core rotators)</li>
-      </ul>
-    `;
-  } else {
-    // Full Gym
-    workoutHtml = `
-      <h3>Barbell & Machine Strength Program</h3>
-      <p>Focus on compound movement efficiency. Rest 2-3 minutes on heavy compounds.</p>
-
-      <h3>Day 1: Push Workout</h3>
-      <ul>
-        <li><strong>Barbell Bench Press</strong>: 4 sets x 6-8 reps (Chest power)</li>
-        <li><strong>Seated Dumbbell Shoulder Press</strong>: 3 sets x 8-10 reps (Front Delts)</li>
-        <li><strong>Incline Cable Flyes</strong>: 3 sets x 12 reps (Chest squeeze)</li>
-        <li><strong>Cable Lateral Raises</strong>: 3 sets x 12-15 reps (Side Delts)</li>
-        <li><strong>Triceps Pushdowns (Rope)</strong>: 3 sets x 10-12 reps (Triceps)</li>
-      </ul>
-
-      <h3>Day 2: Pull Workout</h3>
-      <ul>
-        <li><strong>Barbell Deadlift</strong>: 3 sets x 5 reps (Posterior chain strength)</li>
-        <li><strong>Lat Pulldowns (Wide Grip)</strong>: 3 sets x 8-12 reps (Upper back width)</li>
-        <li><strong>Seated Cable Rows</strong>: 3 sets x 10 reps (Mid-back thickness)</li>
-        <li><strong>Barbell Bicep Curls</strong>: 3 sets x 10 reps (Bicep hypertrophy)</li>
-        <li><strong>Face Pulls</strong>: 3 sets x 15 reps (Rear delts & rotator cuff)</li>
-      </ul>
-
-      <h3>Day 3: Legs & Core</h3>
-      <ul>
-        <li><strong>Barbell Back Squats</strong>: 4 sets x 6-8 reps (Quads & glutes)</li>
-        <li><strong>Leg Press</strong>: 3 sets x 10-12 reps (Quad volume)</li>
-        <li><strong>Lying Leg Curls</strong>: 3 sets x 10-12 reps (Hamstring isolation)</li>
-        <li><strong>Standing Calf Raises</strong>: 4 sets x 12 reps (Calf strength)</li>
-        <li><strong>Hanging Leg Raises</strong>: 3 sets x 12-15 reps (Lower abs)</li>
-      </ul>
-    `;
-  }
-
-  const dietHtml = `
-    <h3>Daily Calorie & Macro Budget</h3>
-    <ul>
-      <li><strong>Total Calories</strong>: ${targetCalories} kcal / day</li>
-      <li><strong>Protein Target</strong>: ${pGrams}g (${Math.round(pRatio * 100)}%)</li>
-      <li><strong>Carbohydrate Target</strong>: ${cGrams}g (${Math.round(cRatio * 100)}%)</li>
-      <li><strong>Fat Target</strong>: ${fGrams}g (${Math.round(fRatio * 100)}%)</li>
-    </ul>
-
-    <h3>Meal Plan Breakdown (${profile.diet})</h3>
-    <p><em>Exclusions: ${profile.allergies}</em></p>
-    
-    <h3>Breakfast (approx. 25% of calories)</h3>
-    <ul>
-      <li><strong>Balanced Option</strong>: 3 Scrambled Eggs + 2 slices of whole wheat toast + 1 banana.</li>
-      <li><strong>Keto Option</strong>: 3 Scrambled Eggs cooked in butter + 2 slices of bacon + half an avocado.</li>
-      <li><strong>Vegan/Veg Option</strong>: Tofu scramble with spinach, cherry tomatoes + 1/2 avocado on sourdough.</li>
-    </ul>
-
-    <h3>Lunch (approx. 35% of calories)</h3>
-    <ul>
-      <li><strong>Balanced Option</strong>: 150g Grilled Chicken breast + 1 cup brown rice + steamed broccoli with olive oil.</li>
-      <li><strong>Keto Option</strong>: 150g Baked Salmon + sautéed asparagus in garlic butter + large leafy green salad with olive oil dressing.</li>
-      <li><strong>Vegan Option</strong>: Lentil and chickpea curry served over quinoa with a side of mixed greens.</li>
-    </ul>
-
-    <h3>Dinner (approx. 30% of calories)</h3>
-    <ul>
-      <li><strong>Balanced Option</strong>: 150g Lean Sirloin steak + 1 baked sweet potato + grilled zucchini.</li>
-      <li><strong>Keto Option</strong>: Grilled Ribeye steak + cauliflower mash with butter and cheese.</li>
-      <li><strong>Vegan Option</strong>: Pan-seared Tempeh + stir-fried mixed vegetables in sesame-ginger sauce + wild rice.</li>
-    </ul>
-
-    <h3>Snacks & Post-Workout (approx. 10% of calories)</h3>
-    <ul>
-      <li>Whey or Soy Protein Shake (1 scoop) blended with water or almond milk.</li>
-      <li>One handful of mixed raw nuts (almonds/walnuts).</li>
-    </ul>
-  `;
-
-  return {
-    workoutHtml: workoutHtml,
-    dietHtml: dietHtml,
-    workoutRaw: workoutHtml.replace(/<[^>]*>/g, '').trim(),
-    dietRaw: dietHtml.replace(/<[^>]*>/g, '').trim()
-  };
-}
-
-// Display generated plan in UI columns
-function displayPlan(profile, planData) {
-  window.currentGeneratedPlan = {
-    id: Date.now(),
-    date: new Date().toLocaleDateString(),
-    goal: profile.goal.toUpperCase(),
-    workoutHtml: planData.workoutHtml,
-    dietHtml: planData.dietHtml,
-    workoutRaw: planData.workoutRaw,
-    dietRaw: planData.dietRaw
-  };
-
-  document.getElementById("generated-plan-title").textContent = `Plan for ${profile.gender}, ${profile.age} yrs`;
-  document.getElementById("generated-plan-meta").textContent = `Goal: ${profile.goal} (${profile.weight}kg, ${profile.height}cm)`;
-  
-  document.getElementById("workout-plan-content").innerHTML = planData.workoutHtml;
-  document.getElementById("diet-plan-content").innerHTML = planData.dietHtml;
-
-  document.getElementById("planner-output-card").style.display = "block";
-}
-
-// Save Plan to history
-function savePlanToHistory(plan) {
-  try {
-    const history = JSON.parse(localStorage.getItem("ai_plan_history") || "[]");
-    
-    if (history.some(p => p.id === plan.id)) {
-      alert("Plan is already saved in history!");
-      return;
-    }
-
-    history.unshift(plan);
-    localStorage.setItem("ai_plan_history", JSON.stringify(history.slice(0, 10)));
-    
-    renderSavedPlans();
-    alert("Plan successfully saved to history!");
-  } catch (e) {
-    console.error("Local storage plan save error:", e);
-  }
-}
-
-// Render Saved Plans from LocalStorage
-function renderSavedPlans() {
-  const container = document.getElementById("saved-plans-list");
-  if (!container) return;
-
-  try {
-    const history = JSON.parse(localStorage.getItem("ai_plan_history") || "[]");
-    
-    if (history.length === 0) {
-      container.innerHTML = `<div class="empty-history-text" style="font-size: 0.85rem; color: var(--text-muted); text-align: center; padding: 1.5rem 0;">No saved plans yet.</div>`;
-      return;
-    }
-
-    container.innerHTML = history.map(plan => `
-      <div class="saved-plan-item" data-id="${plan.id}">
-        <div class="saved-plan-info">
-          <div class="saved-plan-title-text">${plan.date} - ${plan.goal}</div>
-          <div class="saved-plan-meta-text">Click to load routine & diet targets</div>
-        </div>
-        <button class="delete-plan-btn" data-id="${plan.id}" title="Delete Plan">
-          🗑️
-        </button>
-      </div>
-    `).join("");
-
-    // Setup reload triggers
-    container.querySelectorAll(".saved-plan-item").forEach(item => {
-      item.addEventListener("click", (e) => {
-        if (e.target.classList.contains("delete-plan-btn") || e.target.parentElement.classList.contains("delete-plan-btn")) {
-          return;
-        }
-
-        const id = parseInt(item.dataset.id);
-        const plan = history.find(p => p.id === id);
-        if (plan) {
-          window.currentGeneratedPlan = plan;
-          
-          document.getElementById("generated-plan-title").textContent = `Saved Plan (${plan.date})`;
-          document.getElementById("generated-plan-meta").textContent = `Goal: ${plan.goal}`;
-          document.getElementById("workout-plan-content").innerHTML = plan.workoutHtml;
-          document.getElementById("diet-plan-content").innerHTML = plan.dietHtml;
-
-          document.getElementById("planner-empty-state").style.display = "none";
-          document.getElementById("planner-output-card").style.display = "block";
-          
-          document.getElementById("planner-output-card").scrollIntoView({ behavior: 'smooth' });
-        }
-      });
-    });
-
-    // Setup delete triggers
-    container.querySelectorAll(".delete-plan-btn").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (confirm("Are you sure you want to delete this saved plan?")) {
-          const id = parseInt(btn.dataset.id);
-          deletePlanFromHistory(id);
-        }
-      });
-    });
-
-  } catch (e) {
-    container.innerHTML = `<div class="empty-history-text" style="color: #ef4444;">Failed to load saved plan history.</div>`;
-  }
-}
-
-function deletePlanFromHistory(id) {
-  try {
-    let history = JSON.parse(localStorage.getItem("ai_plan_history") || "[]");
-    history = history.filter(p => p.id !== id);
-    localStorage.setItem("ai_plan_history", JSON.stringify(history));
-    renderSavedPlans();
-  } catch (e) {
-    console.error("Delete plan error:", e);
-  }
+  return data.choices[0]?.message?.content || "";
 }
 
 
