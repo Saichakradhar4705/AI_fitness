@@ -22,7 +22,7 @@
 
 - **⚡ Client-Side Pose Estimation**: Powered by Google MediaPipe's Pose Landmarker model running on WebAssembly (WASM) and GPU-accelerated environments, delivering near-zero latency inference.
 - **🎙️ Real-time Audio Coaching**: Utilizes the Web Speech API's voice synthesis engine to announce reps, track timer holds, and speak instant corrective coaching tips.
-- **🧠 AI Chat Assistant**: Integrates with the **NVIDIA NIM API** (using the `meta/llama-3.1-70b-instruct` model, powered by an NVIDIA API key, completely independent of Google/Gemini APIs) to provide interactive, conversational guidance for workout programs, exercises, and nutrition. Strictly configured to only answer fitness and diet queries.
+- **🧠 AI Chat Assistant**: Integrates with the **NVIDIA NIM API** (using the `meta/llama-3.1-70b-instruct` model, powered by an NVIDIA API key) to provide interactive, conversational guidance for workout programs, exercises, and nutrition. Strictly configured to only answer fitness and diet queries.
 - **📊 Interactive HUD Overlay Canvas**:
   - *Skeletal Overlay*: Real-time canvas overlay rendering key nodes and bones (color-coded Gold for correct form, Crimson for violating joints).
   - *Progress Angle Meter*: Beautiful SVG-based circle gauge tracking joint range of motion and form score.
@@ -121,7 +121,7 @@ To prevent overlapping speech and speech synthesizer flooding, voice tips are re
 
 ### 4. NVIDIA NIM Chat Pipeline
 - **Profile-Driven Context**: Dynamically injects the user's input **Height (cm)** and **Weight (kg)** into the system prompt. This guides the AI to personalize exercise splits, calorie targets, and meal plans specifically to the user's measurements.
-- **Strict Scope Enforcer**: Sends full conversational context (`chatHistory`) to the `meta/llama-3.1-70b-instruct` model on the NVIDIA NIM API (authenticated via the `VITE_NVIDIA_API_KEY` environment variable, rather than any Google API services). A strict system instruction prompt restricts responses strictly to workouts, exercise form, and nutrition, gracefully declining other topics.
+- **Strict Scope Enforcer**: Sends full conversational context (`chatHistory`) to the `meta/llama-3.1-70b-instruct` model on the NVIDIA NIM API (authenticated via the `VITE_NVIDIA_API_KEY` environment variable). A strict system instruction prompt restricts responses strictly to workouts, exercise form, and nutrition, gracefully declining other topics.
 
 ---
 
@@ -171,7 +171,7 @@ Navigate through the codebase using these file links:
    ```
 
 3. **Configure Environment Variables**:
-   Create a `.env` file in the root directory of the project and add your NVIDIA API key (note: this project requires an NVIDIA NIM API key, not a Google API/Gemini key):
+   Create a `.env` file in the root directory of the project and add your NVIDIA API key:
    ```env
    VITE_NVIDIA_API_KEY=your_nvidia_api_key_here
    ```
