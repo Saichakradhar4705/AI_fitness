@@ -149,12 +149,20 @@ export class UIManager {
         setTimeout(() => repCountEl.classList.remove("rep-bounce"), 500);
 
         // Vocalize new rep count
-        this.speak(`${data.isTimer ? "" : "Rep"} ${data.repCount}`, true);
+        if (!data.isTimer && data.repCompleted && !data.lastRepCorrect) {
+          this.speak(data.feedback, true);
+        } else {
+          this.speak(`${data.isTimer ? "" : "Rep"} ${data.repCount}`, true);
+        }
         this.lastSpokenRep = data.repCount;
 
         // Log completion in terminal
-        const sessionLabel = data.isTimer ? `Held plank for ${data.repCount}s` : `Completed Rep ${data.repCount}`;
-        this.logTerminal(`${sessionLabel} (Form: ${data.formScore}%)`, "success");
+        if (!data.isTimer && data.repCompleted && !data.lastRepCorrect) {
+          this.logTerminal(data.feedback, "warning");
+        } else {
+          const sessionLabel = data.isTimer ? `Held plank for ${data.repCount}s` : `Completed Rep ${data.repCount}`;
+          this.logTerminal(`${sessionLabel} (Form: ${data.formScore}%)`, "success");
+        }
       }
     }
 
@@ -208,7 +216,7 @@ export class UIManager {
     }
 
     // 5. Throttled audio correction voice cues
-    if (!data.isCorrectForm && data.feedback !== "Position your body in the frame.") {
+    if (!data.isCorrectForm && data.feedback !== "Position your body in the frame." && !data.repCompleted) {
       this.speak(data.feedback);
     }
   }
@@ -262,7 +270,7 @@ export class UIManager {
       localStorage.setItem("ai_fitness_history", JSON.stringify(history.slice(0, 50))); // Keep last 50
       
       this.logTerminal(`Saved session: ${reps} ${exerciseName === "Plank" ? "seconds" : "reps"} with ${score}% form score!`, "info");
-      this.renderHistoryTable();
+      this.renderHistoryTable(exerciseName);
     } catch (e) {
       console.error("Local storage save error:", e);
     }
@@ -271,18 +279,24 @@ export class UIManager {
   /**
    * Render localStorage workout history to DOM table
    */
-  renderHistoryTable() {
+  renderHistoryTable(filterExerciseName = null) {
     const tbody = document.getElementById("history-tbody");
     if (!tbody) return;
 
     try {
       const history = JSON.parse(localStorage.getItem("ai_fitness_history") || "[]");
-      if (history.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="history-empty">No workouts logged yet. Start exercising!</td></tr>`;
+      
+      let filteredHistory = history;
+      if (filterExerciseName) {
+        filteredHistory = history.filter(item => item.exercise === filterExerciseName);
+      }
+
+      if (filteredHistory.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="history-empty">No workouts logged for ${filterExerciseName || 'this exercise'} yet. Start exercising!</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = history.map(item => `
+      tbody.innerHTML = filteredHistory.map(item => `
         <tr>
           <td>${item.date} <span class="history-time">${item.time}</span></td>
           <td class="history-ex-cell">${item.exercise}</td>
@@ -299,9 +313,48 @@ export class UIManager {
     }
   }
 
-  clearHistory() {
+  clearHistory(exerciseName = null) {
     localStorage.removeItem("ai_fitness_history");
-    this.renderHistoryTable();
+    this.renderHistoryTable(exerciseName);
     this.logTerminal("Cleared workout history.", "error");
+  }
+
+  /**
+   * Update the workout activity status UI
+   * @param {string} status - 'inactive', 'no-person', 'idle', 'active'
+   */
+  updateWorkoutStatus(status) {
+    const statusEl = document.getElementById("workout-status");
+    if (!statusEl) return;
+
+    let text = "Inactive";
+    let color = "var(--text-muted)";
+    let shadow = "none";
+
+    switch(status) {
+      case "inactive":
+        text = "Inactive";
+        color = "var(--text-muted)";
+        break;
+      case "no-person":
+        text = "No Person";
+        color = "var(--danger)";
+        shadow = "0 0 12px rgba(155, 28, 28, 0.55)";
+        break;
+      case "idle":
+        text = "Idle / Rest";
+        color = "var(--warning)";
+        shadow = "0 0 12px rgba(245, 158, 11, 0.55)";
+        break;
+      case "active":
+        text = "Active";
+        color = "var(--success)";
+        shadow = "0 0 15px rgba(16, 185, 129, 0.7)";
+        break;
+    }
+
+    statusEl.textContent = text;
+    statusEl.style.color = color;
+    statusEl.style.textShadow = shadow;
   }
 }

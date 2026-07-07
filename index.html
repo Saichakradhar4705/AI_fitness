@@ -134,6 +134,12 @@
                 <div id="rep-count" class="stat-value">0</div>
               </div>
 
+              <!-- Workout Status Block -->
+              <div class="stat-item">
+                <div class="stat-label">Workout Status</div>
+                <div id="workout-status" class="stat-value" style="font-size: 1.4rem; font-weight: 800; color: var(--text-muted); margin-top: 1rem; text-shadow: none; transition: all 0.3s ease;">Inactive</div>
+              </div>
+
               <!-- Form score gauge -->
               <div class="stat-item">
                 <div class="stat-label">Form Quality</div>
@@ -222,6 +228,14 @@
                 <label for="profile-weight" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Weight (kg)</label>
                 <input type="number" id="profile-weight" class="form-input" min="30" max="250" value="70" required>
               </div>
+            </div>
+            
+            <div class="form-group" style="margin-top: 1.25rem;">
+              <label for="chat-model-select" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">AI Coach Model</label>
+              <select id="chat-model-select" class="form-input" style="width: 100%; margin-top: 0.4rem;">
+                <option value="meta/llama-3.1-8b-instruct" selected>Llama 3.1 8B (Fast & Responsive)</option>
+                <option value="meta/llama-3.1-70b-instruct">Llama 3.1 70B (High Quality & Detailed)</option>
+              </select>
             </div>
           </div>
 

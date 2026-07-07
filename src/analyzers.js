@@ -60,6 +60,8 @@ export class BicepCurlAnalyzer {
   }
 
   analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
     // MediaPipe Pose landmarks:
     // Left: Shoulder(11), Elbow(13), Wrist(15)
     // Right: Shoulder(12), Elbow(14), Wrist(16)
@@ -75,7 +77,9 @@ export class BicepCurlAnalyzer {
         repCount: this.repCount, 
         formScore: this.formScore, 
         currentAngle: 0,
-        highlightJoints: []
+        highlightJoints: [],
+        repCompleted: false,
+        lastRepCorrect: true
       };
     }
 
@@ -130,17 +134,37 @@ export class BicepCurlAnalyzer {
         // Rep completed!
         this.state = "DOWN";
         this.repCount++;
+        repCompleted = true;
         
         // Calculate form score for this rep
         let repScore = 100;
         if (this.currentRepWarnings.has("swung_elbow")) repScore -= 40;
         this.repScores.push(repScore);
         
+        if (repScore < 100) {
+          lastRepCorrect = false;
+          isCorrectForm = false;
+          
+          const reasons = [];
+          if (this.currentRepWarnings.has("swung_elbow")) {
+            reasons.push({ wrong: "you swung your elbows", correct: "keep your elbows locked at your side" });
+          }
+          
+          if (reasons.length > 0) {
+            const wrongText = reasons.map(r => r.wrong).join(" and ");
+            const correctText = reasons.map(r => r.correct).join(" and ");
+            localFeedback = `Rep ${this.repCount} is wrong because ${wrongText}. To fix this, ${correctText} and do it again!`;
+          } else {
+            localFeedback = `Rep ${this.repCount} is incorrect. Please do it again!`;
+          }
+        } else {
+          localFeedback = `Rep ${this.repCount} complete! Form: Excellent`;
+        }
+        
         // Average form score
         const total = this.repScores.reduce((sum, score) => sum + score, 0);
         this.formScore = Math.round(total / this.repScores.length);
         
-        localFeedback = `Rep ${this.repCount} complete! Form: ${repScore === 100 ? 'Excellent' : 'Watch your elbows'}`;
         this.currentRepWarnings.clear();
       }
     }
@@ -156,7 +180,9 @@ export class BicepCurlAnalyzer {
       isCorrectForm: isCorrectForm,
       metricLabel: "Elbow Angle",
       metricValue: `${Math.round(elbowAngle)}°`,
-      metricPercent: Math.min(100, Math.max(0, ((180 - elbowAngle) / 140) * 100))
+      metricPercent: Math.min(100, Math.max(0, ((180 - elbowAngle) / 140) * 100)),
+      repCompleted,
+      lastRepCorrect
     };
   }
 }
@@ -184,6 +210,8 @@ export class SquatAnalyzer {
   }
 
   analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
     // Squat joints:
     // Left side: Shoulder(11), Hip(23), Knee(25), Ankle(27)
     // Right side: Shoulder(12), Hip(24), Knee(26), Ankle(28)
@@ -198,7 +226,9 @@ export class SquatAnalyzer {
         repCount: this.repCount, 
         formScore: this.formScore, 
         currentAngle: 0,
-        highlightJoints: []
+        highlightJoints: [],
+        repCompleted: false,
+        lastRepCorrect: true
       };
     }
 
@@ -252,6 +282,7 @@ export class SquatAnalyzer {
         // Squat complete!
         this.state = "STAND";
         this.repCount++;
+        repCompleted = true;
         
         let repScore = 100;
         if (!this.reachedDepth) {
@@ -261,10 +292,32 @@ export class SquatAnalyzer {
         if (this.currentRepWarnings.has("lean_forward")) repScore -= 30;
         this.repScores.push(repScore);
 
+        if (repScore < 100) {
+          lastRepCorrect = false;
+          isCorrectForm = false;
+          
+          const reasons = [];
+          if (this.currentRepWarnings.has("shallow_depth")) {
+            reasons.push({ wrong: "your squat depth was too shallow", correct: "lower your hips below knee level" });
+          }
+          if (this.currentRepWarnings.has("lean_forward")) {
+            reasons.push({ wrong: "you leaned too far forward", correct: "keep your chest up" });
+          }
+          
+          if (reasons.length > 0) {
+            const wrongText = reasons.map(r => r.wrong).join(" and ");
+            const correctText = reasons.map(r => r.correct).join(" and ");
+            localFeedback = `Rep ${this.repCount} is wrong because ${wrongText}. To fix this, ${correctText} and do it again!`;
+          } else {
+            localFeedback = `Rep ${this.repCount} is incorrect. Please do it again!`;
+          }
+        } else {
+          localFeedback = `Rep ${this.repCount} complete! Form: Great`;
+        }
+
         const total = this.repScores.reduce((sum, score) => sum + score, 0);
         this.formScore = Math.round(total / this.repScores.length);
         
-        localFeedback = `Rep ${this.repCount} complete! Form: ${repScore === 100 ? 'Great' : (this.currentRepWarnings.has("shallow_depth") ? 'Go lower next time' : 'Chest up')}`;
         this.currentRepWarnings.clear();
       } else if (kneeAngle > 120 && !this.reachedDepth) {
         // User starts moving up but didn't hit depth
@@ -285,7 +338,9 @@ export class SquatAnalyzer {
       isCorrectForm: isCorrectForm,
       metricLabel: "Knee Angle",
       metricValue: `${Math.round(kneeAngle)}°`,
-      metricPercent: Math.min(100, Math.max(0, ((180 - kneeAngle) / 100) * 100))
+      metricPercent: Math.min(100, Math.max(0, ((180 - kneeAngle) / 100) * 100)),
+      repCompleted,
+      lastRepCorrect
     };
   }
 }
@@ -313,6 +368,8 @@ export class PushupAnalyzer {
   }
 
   analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
     // Pushup joints:
     // Left: Shoulder(11), Elbow(13), Wrist(15) | Body: Shoulder(11), Hip(23), Ankle(27)
     // Right: Shoulder(12), Elbow(14), Wrist(16) | Body: Shoulder(12), Hip(24), Ankle(28)
@@ -327,7 +384,9 @@ export class PushupAnalyzer {
         repCount: this.repCount, 
         formScore: this.formScore, 
         currentAngle: 0,
-        highlightJoints: []
+        highlightJoints: [],
+        repCompleted: false,
+        lastRepCorrect: true
       };
     }
 
@@ -383,6 +442,7 @@ export class PushupAnalyzer {
         // Push-up completed!
         this.state = "UP";
         this.repCount++;
+        repCompleted = true;
         
         let repScore = 100;
         if (!this.reachedDepth) {
@@ -392,10 +452,32 @@ export class PushupAnalyzer {
         if (this.currentRepWarnings.has("sagging_hips")) repScore -= 40;
         this.repScores.push(repScore);
 
+        if (repScore < 100) {
+          lastRepCorrect = false;
+          isCorrectForm = false;
+          
+          const reasons = [];
+          if (this.currentRepWarnings.has("shallow_pushup")) {
+            reasons.push({ wrong: "your chest was not low enough", correct: "lower your chest nearly to the ground" });
+          }
+          if (this.currentRepWarnings.has("sagging_hips")) {
+            reasons.push({ wrong: "your hips were sagging", correct: "keep your hips flat in a straight line" });
+          }
+          
+          if (reasons.length > 0) {
+            const wrongText = reasons.map(r => r.wrong).join(" and ");
+            const correctText = reasons.map(r => r.correct).join(" and ");
+            localFeedback = `Rep ${this.repCount} is wrong because ${wrongText}. To fix this, ${correctText} and do it again!`;
+          } else {
+            localFeedback = `Rep ${this.repCount} is incorrect. Please do it again!`;
+          }
+        } else {
+          localFeedback = `Rep ${this.repCount} complete! Form: Perfect`;
+        }
+
         const total = this.repScores.reduce((sum, score) => sum + score, 0);
         this.formScore = Math.round(total / this.repScores.length);
         
-        localFeedback = `Rep ${this.repCount} complete! Form: ${repScore === 100 ? 'Perfect' : (this.currentRepWarnings.has("sagging_hips") ? 'Flat hips' : 'Go lower')}`;
         this.currentRepWarnings.clear();
       } else if (elbowAngle > 130 && !this.reachedDepth) {
         localFeedback = "Go lower! Chest should nearly touch the ground.";
@@ -415,7 +497,9 @@ export class PushupAnalyzer {
       isCorrectForm: isCorrectForm,
       metricLabel: "Elbow Angle",
       metricValue: `${Math.round(elbowAngle)}°`,
-      metricPercent: Math.min(100, Math.max(0, ((180 - elbowAngle) / 100) * 100))
+      metricPercent: Math.min(100, Math.max(0, ((180 - elbowAngle) / 100) * 100)),
+      repCompleted,
+      lastRepCorrect
     };
   }
 }
@@ -562,7 +646,9 @@ export class PlankAnalyzer {
       metricLabel: "Hip Alignment",
       metricValue: `${Math.round(hipAlignment)}°`,
       metricPercent: Math.min(100, Math.max(0, ((hipAlignment - 120) / 60) * 100)),
-      isTimer: true
+      isTimer: true,
+      repCompleted: false,
+      lastRepCorrect: true
     };
   }
 }
@@ -590,6 +676,8 @@ export class DeadliftAnalyzer {
   }
 
   analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
     // Left side: Shoulder(11), Hip(23), Knee(25), Ankle(27)
     // Right side: Shoulder(12), Hip(24), Knee(26), Ankle(28)
     
@@ -603,7 +691,9 @@ export class DeadliftAnalyzer {
         repCount: this.repCount, 
         formScore: this.formScore, 
         currentAngle: 0,
-        highlightJoints: []
+        highlightJoints: [],
+        repCompleted: false,
+        lastRepCorrect: true
       };
     }
 
@@ -658,6 +748,7 @@ export class DeadliftAnalyzer {
       if (kneeAngle > 160 && hipAngle > 155 && backAngle < 20) {
         this.state = "STAND";
         this.repCount++;
+        repCompleted = true;
         
         let repScore = 100;
         if (this.currentRepWarnings.has("hips_rising_fast")) repScore -= 40;
@@ -665,14 +756,32 @@ export class DeadliftAnalyzer {
         
         this.repScores.push(repScore);
 
+        if (repScore < 100) {
+          lastRepCorrect = false;
+          isCorrectForm = false;
+          
+          const reasons = [];
+          if (this.currentRepWarnings.has("hips_rising_fast")) {
+            reasons.push({ wrong: "your hips rose too fast", correct: "drive legs keeping your chest up" });
+          }
+          if (this.currentRepWarnings.has("back_too_horizontal")) {
+            reasons.push({ wrong: "your back was too horizontal", correct: "keep your chest up and flat back" });
+          }
+          
+          if (reasons.length > 0) {
+            const wrongText = reasons.map(r => r.wrong).join(" and ");
+            const correctText = reasons.map(r => r.correct).join(" and ");
+            localFeedback = `Rep ${this.repCount} is wrong because ${wrongText}. To fix this, ${correctText} and do it again!`;
+          } else {
+            localFeedback = `Rep ${this.repCount} is incorrect. Please do it again!`;
+          }
+        } else {
+          localFeedback = `Rep ${this.repCount} complete! Form: Excellent`;
+        }
+
         const total = this.repScores.reduce((sum, score) => sum + score, 0);
         this.formScore = Math.round(total / this.repScores.length);
         
-        let issues = [];
-        if (this.currentRepWarnings.has("hips_rising_fast")) issues.push("Watch hips");
-        if (this.currentRepWarnings.has("back_too_horizontal")) issues.push("Flat back");
-        
-        localFeedback = `Rep ${this.repCount} complete! Form: ${repScore === 100 ? 'Excellent' : issues.join(', ')}`;
         this.currentRepWarnings.clear();
       }
     }
@@ -692,8 +801,78 @@ export class DeadliftAnalyzer {
       isCorrectForm: isCorrectForm,
       metricLabel: "Back Angle",
       metricValue: `${Math.round(backAngle)}°`,
-      metricPercent: metricPercent
+      metricPercent: metricPercent,
+      repCompleted,
+      lastRepCorrect
     };
   }
 }
+
+/**
+ * Detects which exercise is being performed based on key landmarks and posture angles.
+ * Returns: "curl", "squat", "pushup", "plank", "deadlift", or null.
+ */
+export function detectPoseExercise(landmarks) {
+  // Check visibility for both sides and select the best one
+  const leftVisible = areLandmarksVisible(landmarks, [11, 13, 15, 23, 25, 27]);
+  const rightVisible = areLandmarksVisible(landmarks, [12, 14, 16, 24, 26, 28]);
+  if (!leftVisible && !rightVisible) return null;
+
+  const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+  
+  const shoulderIdx = side === "right" ? 12 : 11;
+  const elbowIdx = side === "right" ? 14 : 13;
+  const wristIdx = side === "right" ? 16 : 15;
+  const hipIdx = side === "right" ? 24 : 23;
+  const kneeIdx = side === "right" ? 26 : 25;
+  const ankleIdx = side === "right" ? 28 : 27;
+
+  const shoulder = landmarks[shoulderIdx];
+  const elbow = landmarks[elbowIdx];
+  const wrist = landmarks[wristIdx];
+  const hip = landmarks[hipIdx];
+  const knee = landmarks[kneeIdx];
+  const ankle = landmarks[ankleIdx];
+
+  const dx = Math.abs(shoulder.x - ankle.x);
+  const dy = Math.abs(shoulder.y - ankle.y);
+
+  // 1. Floor / Horizontal Exercises (Plank or Push-up)
+  if (dx > dy && dx > 0.3) {
+    const elbowAngle = calculateAngle(shoulder, elbow, wrist);
+    // In forearm plank, forearm is flat on floor, so elbow and wrist are at very similar heights
+    const isForearmOnFloor = Math.abs(elbow.y - wrist.y) < 0.08;
+    
+    if (isForearmOnFloor && elbowAngle < 120 && elbowAngle > 60) {
+      return "plank";
+    } else {
+      return "pushup";
+    }
+  }
+
+  // 2. Standing / Vertical Exercises (Squat, Deadlift, Curl)
+  if (dy > dx && dy > 0.35) {
+    const kneeAngle = calculateAngle(hip, knee, ankle);
+    const backAngle = calculateVerticalAngle(shoulder, hip);
+
+    // If knee is bent significantly and back is relatively upright, it's a Squat
+    if (kneeAngle < 120 && backAngle < 35) {
+      return "squat";
+    }
+    
+    // If back is tilted forward (hinged at hips) but knees are mostly straight, it's a Deadlift
+    if (backAngle > 40 && kneeAngle > 115) {
+      return "deadlift";
+    }
+
+    // If body is upright and legs are straight, and elbow is bent/curled, it's a Bicep Curl
+    const elbowAngle = calculateAngle(shoulder, elbow, wrist);
+    if (backAngle < 25 && kneeAngle > 150 && elbowAngle < 130) {
+      return "curl";
+    }
+  }
+
+  return null;
+}
+
 

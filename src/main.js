@@ -6,7 +6,8 @@ import {
   SquatAnalyzer, 
   PushupAnalyzer, 
   PlankAnalyzer,
-  DeadliftAnalyzer
+  DeadliftAnalyzer,
+  detectPoseExercise
 } from './analyzers';
 
 
@@ -33,6 +34,17 @@ let stream = null;
 let animationFrameId = null;
 let lastVideoTime = -1;
 
+// Workout activity monitoring variables
+let previousLandmarks = null;
+let lastMovementTime = 0;
+let lastRepCount = 0;
+let lastRepTime = 0;
+
+// Exercise mismatch warning variables
+let detectionHistory = [];
+let lastMismatchLogTime = 0;
+
+
 // DOM Elements
 const webcamVideo = document.getElementById("webcam");
 const uploadedVideo = document.getElementById("uploaded-video");
@@ -56,7 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupControls();
   setupTabNavigation();
   setupPlanner();
-  ui.renderHistoryTable();
+  ui.renderHistoryTable(analyzers[activeExercise].name);
   ui.logTerminal("System ready. Select an exercise and click 'Start Session'.", "info");
 
   // Keep canvas size responsive
@@ -89,6 +101,15 @@ function setupExerciseSelection() {
       activeExercise = card.dataset.exercise;
       const analyzer = analyzers[activeExercise];
       analyzer.reset();
+      
+      // Reset exercise mismatch state
+      detectionHistory = [];
+      lastMismatchLogTime = 0;
+
+      // Clear uploaded video if any
+      uploadedVideo.removeAttribute("src");
+      uploadedVideo.load();
+      videoUploadInput.value = "";
 
       // Update UI labels
       document.getElementById("rep-label").textContent = 
@@ -111,7 +132,11 @@ function setupExerciseSelection() {
         activeMode === "upload" ? `Upload a video to analyze ${analyzer.name}.` : `Position yourself for ${analyzer.name}.`;
       document.getElementById("hud-feedback").className = "hud-feedback-banner hud-correct";
 
+      // Clear logs from previous exercise
+      document.getElementById("terminal-logs").innerHTML = "";
+
       ui.logTerminal(`Switched exercise to ${analyzer.name}.`, "info");
+      ui.renderHistoryTable(analyzer.name);
       ui.speak(`Switched to ${analyzer.name}`);
     });
   });
@@ -136,7 +161,8 @@ function setupControls() {
   // Clear History
   clearHistoryBtn.addEventListener("click", () => {
     if (confirm("Are you sure you want to delete all saved workout histories?")) {
-      ui.clearHistory();
+      const analyzer = analyzers[activeExercise];
+      ui.clearHistory(analyzer.name);
     }
   });
 
@@ -222,6 +248,16 @@ async function startSession() {
   startStopBtn.style.color = "#ffffff";
   startStopBtn.style.boxShadow = "var(--glow-danger)";
 
+  previousLandmarks = null;
+  lastMovementTime = performance.now();
+  lastRepCount = 0;
+  lastRepTime = performance.now();
+  ui.updateWorkoutStatus("no-person");
+
+  // Reset exercise mismatch state
+  detectionHistory = [];
+  lastMismatchLogTime = 0;
+
   ui.logTerminal(`Starting ${analyzer.name} session.`, "success");
   ui.speak(`Starting ${analyzer.name} session. Get ready.`, true);
 
@@ -263,6 +299,7 @@ async function startSession() {
 
 function stopSession() {
   isSessionActive = false;
+  ui.updateWorkoutStatus("inactive");
   startStopBtn.innerHTML = "🟢 Start Session";
   startStopBtn.style.background = "var(--primary)";
   startStopBtn.style.borderColor = "var(--primary)";
@@ -303,17 +340,173 @@ function stopSession() {
   }
 }
 
+// Calculate body velocity to detect active movement
+function calculateMovementVelocity(prev, curr) {
+  if (!prev || !curr) return 0;
+  
+  // Use key stable joints: shoulders (11, 12), hips (23, 24), knees (25, 26)
+  const joints = [11, 12, 23, 24, 25, 26];
+  let totalDisplacement = 0;
+  let validCount = 0;
+  
+  for (const idx of joints) {
+    const p1 = prev[idx];
+    const p2 = curr[idx];
+    if (p1 && p2 && p1.visibility > 0.5 && p2.visibility > 0.5) {
+      const dx = p1.x - p2.x;
+      const dy = p1.y - p2.y;
+      totalDisplacement += Math.sqrt(dx * dx + dy * dy);
+      validCount++;
+    }
+  }
+  
+  return validCount > 0 ? (totalDisplacement / validCount) : 0;
+}
+
+// Check if the user is performing a different exercise than selected
+function checkExerciseMismatch(landmarks) {
+  const detected = detectPoseExercise(landmarks);
+  
+  // Add to sliding window
+  detectionHistory.push(detected);
+  if (detectionHistory.length > 20) {
+    detectionHistory.shift();
+  }
+  
+  // Count frequencies of non-null detections
+  const counts = {};
+  for (const item of detectionHistory) {
+    if (item) {
+      counts[item] = (counts[item] || 0) + 1;
+    }
+  }
+  
+  // Find the most frequent detected exercise
+  let maxExercise = null;
+  let maxCount = 0;
+  for (const ex in counts) {
+    if (counts[ex] > maxCount) {
+      maxCount = counts[ex];
+      maxExercise = ex;
+    }
+  }
+  
+  // Require at least 12 detections out of 20 frames (60% threshold)
+  // to avoid false alerts on transient noise/movements.
+  if (maxExercise && maxExercise !== activeExercise && maxCount >= 12) {
+    return maxExercise;
+  }
+  return null;
+}
+
+// Process detection output and update workout active status
+function processPoseDetectionResults(results, timestamp) {
+  const currentAnalyzer = analyzers[activeExercise];
+  if (results && Math.floor(timestamp) !== 0 && results.landmarks && results.landmarks.length > 0) {
+    const landmarks = results.landmarks[0];
+    
+    // Check for exercise mismatch
+    const mismatchExerciseKey = checkExerciseMismatch(landmarks);
+    
+    if (mismatchExerciseKey) {
+      const currentExName = analyzers[activeExercise].name;
+      const detectedExName = analyzers[mismatchExerciseKey].name;
+      const mismatchFeedback = `⚠️ Mismatch: You selected ${currentExName} but you are performing ${detectedExName}!`;
+      
+      // Draw warning skeleton in red (all key joints highlighted)
+      ui.drawSkeleton(canvasCtx, landmarks, [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28], false);
+      
+      // Update UI panels with warning details, retaining current counts/scores
+      const currentCount = activeExercise === "plank" ? currentAnalyzer.holdDuration : currentAnalyzer.repCount;
+      const mismatchAnalysis = {
+        feedback: mismatchFeedback,
+        repCount: currentCount,
+        formScore: currentAnalyzer.formScore,
+        isCorrectForm: false,
+        metricLabel: "Exercise Mismatch",
+        metricValue: "⚠️ WARNING",
+        metricPercent: 100,
+        isTimer: activeExercise === "plank",
+        repCompleted: false,
+        lastRepCorrect: false
+      };
+      ui.updateDashboard(mismatchAnalysis);
+      ui.updateWorkoutStatus("idle");
+      
+      // Throttled alerts (once every 4.5 seconds to avoid audio overlapping)
+      const now = performance.now();
+      if (now - lastMismatchLogTime > 4500) {
+        ui.logTerminal(mismatchFeedback, "warning");
+        ui.speak(`Warning: exercise mismatch. You selected ${currentExName} but you are performing ${detectedExName}.`);
+        lastMismatchLogTime = now;
+      }
+      
+      previousLandmarks = landmarks;
+      return; // Skip normal analyzer update
+    }
+    
+    const analysis = currentAnalyzer.analyze(landmarks);
+    
+    // Draw skeleton and update standard dashboard
+    ui.drawSkeleton(canvasCtx, landmarks, analysis.highlightJoints, analysis.isCorrectForm);
+    ui.updateDashboard(analysis);
+    
+    // Calculate movement velocity
+    const velocity = calculateMovementVelocity(previousLandmarks, landmarks);
+    const now = performance.now();
+    
+    if (velocity > 0.003) {
+      lastMovementTime = now;
+    }
+    
+    // Check if a rep was completed to reset active timer
+    if (analysis.repCount > lastRepCount) {
+      lastRepCount = analysis.repCount;
+      lastRepTime = now;
+    }
+    
+    // Classification of status
+    let status = "idle";
+    
+    if (activeExercise === "plank") {
+      // For planks, active status is tied to correct form hold
+      if (analyzers.plank.isActive) {
+        status = "active";
+      } else {
+        // If not in plank hold, check for general activity
+        if (now - lastMovementTime < 6000 || now - lastRepTime < 6000) {
+          status = "active";
+        } else {
+          status = "idle";
+        }
+      }
+    } else {
+      // Dynamic exercises: active if recent movement or rep completed
+      if (now - lastMovementTime < 6000 || now - lastRepTime < 6000) {
+        status = "active";
+      } else {
+        status = "idle";
+      }
+    }
+    
+    ui.updateWorkoutStatus(status);
+    previousLandmarks = landmarks;
+  } else {
+    document.getElementById("hud-feedback").textContent = activeMode === "upload" ? "Searching for body shape..." : "Position your body in the frame.";
+    ui.updateWorkoutStatus("no-person");
+    previousLandmarks = null;
+  }
+}
+
 // Central Render Frame Loop
 function renderLoop() {
   if (!isSessionActive) return;
-
-  const currentAnalyzer = analyzers[activeExercise];
 
   if (activeMode === "upload") {
     // Prevent running pose detection on duplicate frames (e.g. video loading/paused)
     if (uploadedVideo.currentTime !== lastVideoTime && !uploadedVideo.paused) {
       lastVideoTime = uploadedVideo.currentTime;
-      const timestamp = performance.now(); // We can use high-res time for prediction
+      const timestamp = performance.now();
 
       try {
         canvasCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
@@ -331,13 +524,7 @@ function renderLoop() {
         offscreenCtx.drawImage(uploadedVideo, 0, 0, targetWidth, targetHeight);
 
         const results = poseDetector.detect(offscreenCanvas, timestamp);
-        if (results && results.landmarks && results.landmarks.length > 0) {
-          const analysis = currentAnalyzer.analyze(results.landmarks[0]);
-          ui.drawSkeleton(canvasCtx, results.landmarks[0], analysis.highlightJoints, analysis.isCorrectForm);
-          ui.updateDashboard(analysis);
-        } else {
-          document.getElementById("hud-feedback").textContent = "Searching for body shape...";
-        }
+        processPoseDetectionResults(results, timestamp);
       } catch (err) {
         console.error("Pose processing error:", err);
       }
@@ -362,13 +549,7 @@ function renderLoop() {
         offscreenCtx.drawImage(webcamVideo, 0, 0, targetWidth, targetHeight);
 
         const results = poseDetector.detect(offscreenCanvas, timestamp);
-        if (results && results.landmarks && results.landmarks.length > 0) {
-          const analysis = currentAnalyzer.analyze(results.landmarks[0]);
-          ui.drawSkeleton(canvasCtx, results.landmarks[0], analysis.highlightJoints, analysis.isCorrectForm);
-          ui.updateDashboard(analysis);
-        } else {
-          document.getElementById("hud-feedback").textContent = "Position your body in the frame.";
-        }
+        processPoseDetectionResults(results, timestamp);
       } catch (err) {
         console.error("Webcam pose processing error:", err);
       }
@@ -441,9 +622,21 @@ function setupPlanner() {
   if (profileHeightInput) profileHeightInput.addEventListener("change", saveProfileSettings);
   if (profileWeightInput) profileWeightInput.addEventListener("change", saveProfileSettings);
 
+  // Model selection configuration
+  const modelSelect = document.getElementById("chat-model-select");
+  const savedModel = localStorage.getItem("profile_chat_model") || "meta/llama-3.1-8b-instruct";
+  if (modelSelect) modelSelect.value = savedModel;
+
+  const saveModelSetting = () => {
+    if (modelSelect) {
+      localStorage.setItem("profile_chat_model", modelSelect.value);
+      ui.logTerminal(`AI Coach model updated: ${modelSelect.value === "meta/llama-3.1-8b-instruct" ? "Llama 3.1 8B (Fast)" : "Llama 3.1 70B (Detailed)"}`, "info");
+    }
+  };
+  if (modelSelect) modelSelect.addEventListener("change", saveModelSetting);
+
   // Constants for API call
   const apiKey = import.meta.env.VITE_NVIDIA_API_KEY || "";
-  const model = "meta/llama-3.1-70b-instruct";
 
   // Conversation history array
   let chatHistory = [];
@@ -452,10 +645,15 @@ function setupPlanner() {
   const updateSystemPrompt = () => {
     const height = profileHeightInput ? profileHeightInput.value : "175";
     const weight = profileWeightInput ? profileWeightInput.value : "70";
+    
+    // Get the currently active exercise name from the dashboard
+    const activeExName = (typeof analyzers !== 'undefined' && analyzers[activeExercise]) ? analyzers[activeExercise].name : "Bicep Curl";
 
     const systemPromptContent = `You are FitAI Coach, an expert fitness trainer and sports nutritionist.
 The user's current physical profile is: Height: ${height} cm, Weight: ${weight} kg.
+The user's currently selected active workout on the dashboard is: ${activeExName}.
 You MUST customize all exercise recommendations, workout routines, calorie calculations, and meal plans specifically to this profile.
+You should prioritize this selected workout and only provide workout plans or instructions matching this selected exercise. Do not show or recommend other previous or unrelated workouts; the client should only perform the selected workout plan (${activeExName}).
 You ONLY answer questions related to workouts, exercise form, fitness routines, diet plans, recipes, and sports nutrition. If the user asks about any other topic (such as general knowledge, coding, math, history, general chat, programming, jokes, etc.), you must politely decline to answer and state that you are only qualified to help with fitness, workouts, and diet. Keep your answers concise, structured, practical, and highly encouraging. Format your responses using HTML tags (like <h3>, <strong>, <ul>, and <li>) instead of markdown symbols so they render beautifully in the UI.`;
 
     if (chatHistory.length === 0) {
@@ -488,6 +686,25 @@ You ONLY answer questions related to workouts, exercise form, fitness routines, 
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
+  // Helper to dynamically update bubble HTML content with markdown and HTML support
+  function updateMessageBubbleHTML(bubbleElement, rawContent) {
+    let cleanHtml = rawContent;
+    
+    // Always replace markdown bold and italic
+    cleanHtml = cleanHtml
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.*?)\*/g, "<em>$1</em>");
+
+    // Replace newlines with breaks, then clean up spaces around tags to avoid double spacing in lists/headings
+    cleanHtml = cleanHtml.replace(/\n/g, "<br>");
+    cleanHtml = cleanHtml
+      .replace(/(<(?:ul|ol|li|h3|p)[^>]*>)<br>/gi, "$1")
+      .replace(/<br>(<\/(?:ul|ol|li|h3|p)>)/gi, "$1")
+      .replace(/(<\/(?:ul|ol|li|h3|p)>)<br>/gi, "$1");
+
+    bubbleElement.innerHTML = cleanHtml;
+  }
+
   // Handle sending a message
   async function handleSendMessage(customText = null) {
     const text = customText !== null ? customText : chatUserInput.value.trim();
@@ -512,27 +729,103 @@ You ONLY answer questions related to workouts, exercise form, fitness routines, 
     }
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
-    try {
-      // Direct NVIDIA API mode
-      const reply = await fetchChatbotResponseFromNvidia(chatHistory, apiKey, model);
+    let assistantBubble = null;
+    let assistantText = "";
 
-      // Hide typing indicator
+    try {
+      const selectedModel = modelSelect ? modelSelect.value : "meta/llama-3.1-8b-instruct";
+      
+      const response = await fetch("/api-nvidia/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: selectedModel,
+          messages: chatHistory,
+          temperature: 0.3,
+          max_tokens: 1000,
+          stream: true // Enable streaming!
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error?.message || `API error (${response.status})`);
+      }
+
+      // Hide typing indicator as stream starts
       if (chatTyping) {
         chatTyping.style.display = "none";
       }
 
-      // Render assistant reply in UI
-      addMessageToUI("assistant", reply);
+      // Create assistant message elements in UI
+      const messageDiv = document.createElement("div");
+      messageDiv.className = "chat-message assistant";
+      assistantBubble = document.createElement("div");
+      assistantBubble.className = "msg-bubble";
+      assistantBubble.innerHTML = "<em>FitAI Coach is typing...</em>";
+      messageDiv.appendChild(assistantBubble);
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      // Stream the response body
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop(); // save the incomplete line in buffer
+
+        for (const line of lines) {
+          const cleanLine = line.trim();
+          if (!cleanLine) continue;
+          if (cleanLine === "data: [DONE]") continue;
+
+          if (cleanLine.startsWith("data: ")) {
+            try {
+              const jsonStr = cleanLine.substring(6);
+              const parsed = JSON.parse(jsonStr);
+              const content = parsed.choices[0]?.delta?.content || "";
+              if (content) {
+                if (assistantText === "") {
+                  // Clear placeholder text on first chunk
+                  assistantBubble.innerHTML = "";
+                }
+                assistantText += content;
+                updateMessageBubbleHTML(assistantBubble, assistantText);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+              }
+            } catch (e) {
+              // Ignore partial chunk parse errors
+            }
+          }
+        }
+      }
+
+      // Final pass to ensure all text and closed tags are rendered perfectly
+      updateMessageBubbleHTML(assistantBubble, assistantText);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
 
       // Add to history
-      chatHistory.push({ role: "assistant", content: reply });
+      chatHistory.push({ role: "assistant", content: assistantText });
 
     } catch (err) {
       if (chatTyping) {
         chatTyping.style.display = "none";
       }
       const errorMsg = `<strong>Error:</strong> Failed to fetch response. ${err.message}`;
-      addMessageToUI("assistant", errorMsg);
+      if (assistantBubble) {
+        assistantBubble.innerHTML = errorMsg;
+      } else {
+        addMessageToUI("assistant", errorMsg);
+      }
       ui.logTerminal(`Chat Error: ${err.message}`, "error");
     }
   }
@@ -582,31 +875,6 @@ You ONLY answer questions related to workouts, exercise form, fitness routines, 
       handleSendMessage(prompt);
     });
   });
-}
-
-// NVIDIA NIM Chat Completion API fetcher
-async function fetchChatbotResponseFromNvidia(history, apiKey, model) {
-  const response = await fetch("/api-nvidia/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      model: model,
-      messages: history,
-      temperature: 0.3,
-      max_tokens: 1000
-    })
-  });
-
-  if (!response.ok) {
-    const errData = await response.json().catch(() => ({}));
-    throw new Error(errData.error?.message || `API error (${response.status})`);
-  }
-
-  const data = await response.json();
-  return data.choices[0]?.message?.content || "";
 }
 
 
