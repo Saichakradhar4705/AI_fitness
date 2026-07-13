@@ -22,6 +22,8 @@
     <div class="nav-tabs">
       <button class="tab-btn active" data-tab="dashboard-tab">Coach Dashboard</button>
       <button class="tab-btn" data-tab="planner-tab">AI Chat Assistant</button>
+      <button class="tab-btn" data-tab="diet-tab">AI Diet Planner</button>
+      <button class="tab-btn" data-tab="workout-plan-tab">AI Workout Planner</button>
     </div>
   </header>
 
@@ -233,8 +235,11 @@
             <div class="form-group" style="margin-top: 1.25rem;">
               <label for="chat-model-select" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">AI Coach Model</label>
               <select id="chat-model-select" class="form-input" style="width: 100%; margin-top: 0.4rem;">
-                <option value="meta/llama-3.1-8b-instruct" selected>Llama 3.1 8B (Fast & Responsive)</option>
-                <option value="meta/llama-3.1-70b-instruct">Llama 3.1 70B (High Quality & Detailed)</option>
+                <option value="groq:llama-3.3-70b-versatile" selected>Llama 3.3 70B ⚡ (Groq — Blazing Fast)</option>
+                <option value="groq:llama-3.1-8b-instant">Llama 3.1 8B ⚡ (Groq — Instant)</option>
+                <option value="groq:gemma2-9b-it">Gemma 2 9B ⚡ (Groq — Fast)</option>
+                <option value="groq:mixtral-8x7b-32768">Mixtral 8x7B ⚡ (Groq — Fast)</option>
+                <option value="nvidia:meta/llama-3.3-70b-instruct">Llama 3.3 70B 🟢 (NVIDIA — Fallback)</option>
               </select>
             </div>
           </div>
@@ -271,16 +276,9 @@
             <div id="chat-messages" class="chat-messages">
               <div class="chat-message assistant">
                 <div class="msg-bubble">
-                  <h3>Welcome to the FitAI Chat Assistant! 🏋️🥗</h3>
-                  I am your dedicated AI fitness trainer and sports nutritionist. I can help you with:
-                  <ul>
-                    <li>Customized workout splits and routines</li>
-                    <li>Dietary planning, calorie budgets, and meal recipes</li>
-                    <li>Exercise execution and form alignment tips</li>
-                  </ul>
-                  <strong>Note:</strong> I am strictly configured to only discuss fitness, exercise, and nutrition.
+                  Hey there! 👋 I'm your FitAI Coach — think of me as your personal gym buddy and nutrition advisor.
                   <br><br>
-                  How can I help you today?
+                  What are you working on today? Whether it's a workout plan, diet advice, or just figuring out your form — I'm here to help! 💪
                 </div>
               </div>
             </div>
@@ -308,6 +306,381 @@
 
       </div>
     </div>
+
+    <!-- ================= TAB 3: AI DIET PLANNER ================= -->
+    <div id="diet-tab" class="tab-content">
+      <div class="diet-grid">
+
+        <!-- Left Section: Diet Profile Form -->
+        <div class="diet-form-container">
+
+          <!-- Diet Profile Card -->
+          <div class="dashboard-card diet-profile-card">
+            <div class="card-title">🥗 Your Diet Profile</div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.5;">Fill in your details and the AI will generate a personalized meal plan tailored to your body and goals.</p>
+
+            <div style="display: flex; gap: 1rem; margin-top: 1.25rem;">
+              <div class="form-group" style="flex: 1;">
+                <label for="diet-age">Age</label>
+                <input type="number" id="diet-age" class="form-input" min="10" max="100" value="25" required>
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label for="diet-gender">Gender</label>
+                <select id="diet-gender" class="form-input">
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="diet-activity">Activity Level</label>
+              <select id="diet-activity" class="form-input" style="width: 100%;">
+                <option value="Sedentary">Sedentary (little or no exercise)</option>
+                <option value="Lightly Active" selected>Lightly Active (1-3 days/week)</option>
+                <option value="Moderately Active">Moderately Active (3-5 days/week)</option>
+                <option value="Very Active">Very Active (6-7 days/week)</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="diet-goal">Fitness Goal</label>
+              <select id="diet-goal" class="form-input" style="width: 100%;">
+                <option value="Weight Loss">Weight Loss</option>
+                <option value="Muscle Gain" selected>Muscle Gain</option>
+                <option value="Maintain Weight">Maintain Weight</option>
+                <option value="General Health">General Health & Wellness</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="diet-preference">Food Preference</label>
+              <select id="diet-preference" class="form-input" style="width: 100%;">
+                <option value="Non-Vegetarian" selected>Non-Vegetarian</option>
+                <option value="Vegetarian">Vegetarian</option>
+                <option value="Vegan">Vegan</option>
+                <option value="Pescatarian">Pescatarian</option>
+                <option value="Keto">Keto</option>
+                <option value="Paleo">Paleo</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="diet-allergies">Allergies / Restrictions</label>
+              <input type="text" id="diet-allergies" class="form-input" placeholder="e.g. nuts, gluten, dairy (comma-separated)">
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="diet-meals">Meals Per Day</label>
+              <select id="diet-meals" class="form-input" style="width: 100%;">
+                <option value="3" selected>3 Meals</option>
+                <option value="4">4 Meals</option>
+                <option value="5">5 Meals</option>
+                <option value="6">6 Meals</option>
+              </select>
+            </div>
+
+            <button id="generate-diet-btn" class="btn btn-primary diet-generate-btn">
+              <span>✨</span> Generate My Diet Plan
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Right Section: Diet Plan Display + Food Verification -->
+        <div class="diet-results-container">
+
+          <!-- Generated Diet Plan Card -->
+          <div class="dashboard-card diet-plan-card">
+            <div class="card-title" style="justify-content: space-between; align-items: center;">
+              <span>📋 Your Personalized Diet Plan</span>
+              <button id="clear-diet-btn" class="btn" style="padding: 0.3rem 0.7rem; font-size: 0.75rem; border-radius: 6px; display: none;" title="Clear diet plan">
+                🗑️ Clear
+              </button>
+            </div>
+            <div id="diet-plan-content" class="diet-plan-display">
+              <div class="diet-plan-empty">
+                <div class="diet-empty-icon">🍽️</div>
+                <h3>No Diet Plan Yet</h3>
+                <p>Fill in your profile on the left and click <strong>"Generate My Diet Plan"</strong> to receive a personalized meal plan powered by AI.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Food Photo Verification Card -->
+          <div class="dashboard-card food-verify-card">
+            <div class="card-title">📸 Food Photo Verification</div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.4rem; line-height: 1.5;">Upload a photo of your meal and the AI will check if you're following your diet plan correctly.</p>
+
+            <div style="display: flex; gap: 1rem; margin-top: 1rem; align-items: flex-end;">
+              <div class="form-group" style="flex: 1;">
+                <label for="verify-meal-type">Which Meal?</label>
+                <select id="verify-meal-type" class="form-input" style="width: 100%;">
+                  <option value="Breakfast">Breakfast</option>
+                  <option value="Lunch" selected>Lunch</option>
+                  <option value="Dinner">Dinner</option>
+                  <option value="Snack">Snack</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Photo Upload Zone -->
+            <div id="food-upload-zone" class="food-upload-zone">
+              <input type="file" id="food-photo-input" accept="image/*" style="display: none;">
+              <div id="food-upload-placeholder" class="food-upload-placeholder">
+                <span class="upload-icon">📷</span>
+                <span>Drag & drop your food photo here, or <strong>click to browse</strong></span>
+              </div>
+              <div id="food-photo-preview-container" class="food-photo-preview-container" style="display: none;">
+                <img id="food-photo-preview" class="food-photo-preview" alt="Food preview">
+                <button id="remove-food-photo" class="remove-photo-btn" title="Remove photo">✕</button>
+              </div>
+            </div>
+
+            <button id="verify-meal-btn" class="btn btn-primary diet-generate-btn" style="margin-top: 1rem;">
+              <span>🔍</span> Verify My Meal
+            </button>
+
+            <!-- Verification Result -->
+            <div id="verification-result" class="verification-result" style="display: none;">
+              <!-- AI results populated here -->
+            </div>
+
+            <!-- Verification History -->
+            <div id="verification-history" class="verification-history">
+              <div class="card-title" style="font-size: 0.85rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-light);">📝 Verification Log</div>
+              <div id="verification-log" class="verification-log">
+                <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 1rem;">No verifications yet. Upload a meal photo to get started.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ================= TAB 4: AI WORKOUT PLANNER ================= -->
+    <div id="workout-plan-tab" class="tab-content">
+      <div class="workout-plan-grid">
+
+        <!-- Left Section: Workout Profile Form -->
+        <div class="workout-form-container">
+
+          <!-- Workout Profile Card -->
+          <div class="dashboard-card workout-profile-card">
+            <div class="card-title">🏋️ Workout Profile</div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.5;">Configure your profile and the AI will generate a personalized workout session you can follow with camera monitoring.</p>
+
+            <div style="display: flex; gap: 1rem; margin-top: 1.25rem;">
+              <div class="form-group" style="flex: 1;">
+                <label for="wp-experience">Experience Level</label>
+                <select id="wp-experience" class="form-input" style="width: 100%;">
+                  <option value="Beginner" selected>Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label for="wp-duration">Session Duration</label>
+                <select id="wp-duration" class="form-input" style="width: 100%;">
+                  <option value="15">15 min (Quick)</option>
+                  <option value="30" selected>30 min</option>
+                  <option value="45">45 min</option>
+                  <option value="60">60 min</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="wp-goal">Workout Goal</label>
+              <select id="wp-goal" class="form-input" style="width: 100%;">
+                <option value="Build Muscle" selected>Build Muscle</option>
+                <option value="Burn Fat">Burn Fat</option>
+                <option value="Build Strength">Build Strength</option>
+                <option value="General Fitness">General Fitness</option>
+                <option value="Endurance">Endurance & Stamina</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="wp-focus">Focus Area</label>
+              <select id="wp-focus" class="form-input" style="width: 100%;">
+                <option value="Full Body" selected>Full Body</option>
+                <option value="Upper Body">Upper Body (Arms & Chest)</option>
+                <option value="Lower Body">Lower Body (Legs & Glutes)</option>
+                <option value="Core">Core & Abs</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="wp-rest">Rest Between Sets (seconds)</label>
+              <select id="wp-rest" class="form-input" style="width: 100%;">
+                <option value="30">30s (Short)</option>
+                <option value="60" selected>60s (Standard)</option>
+                <option value="90">90s (Long)</option>
+                <option value="120">120s (Strength)</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-top: 1rem;">
+              <label for="wp-notes">Special Notes (optional)</label>
+              <input type="text" id="wp-notes" class="form-input" placeholder="e.g. knee injury, skip push-ups, etc.">
+            </div>
+
+            <button id="generate-workout-btn" class="btn btn-primary diet-generate-btn">
+              <span>⚡</span> Generate Workout Plan
+            </button>
+          </div>
+
+          <!-- Supported Exercises Info -->
+          <div class="dashboard-card" style="margin-top: 1.5rem;">
+            <div class="card-title">📹 Camera-Monitored Exercises</div>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.5;">The AI will build your plan from these exercises that can be monitored via camera:</p>
+            <div class="wp-supported-exercises">
+              <span class="wp-exercise-tag">💪 Bicep Curl</span>
+              <span class="wp-exercise-tag">🦵 Squat</span>
+              <span class="wp-exercise-tag">🤸 Push-up</span>
+              <span class="wp-exercise-tag">⏳ Plank</span>
+              <span class="wp-exercise-tag">🏋️ Deadlift</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Section: Generated Workout Plan -->
+        <div class="workout-results-container">
+
+          <!-- Workout Plan Display Card -->
+          <div class="dashboard-card workout-plan-display-card">
+            <div class="card-title" style="justify-content: space-between; align-items: center;">
+              <span>📋 Your Workout Plan</span>
+              <div style="display: flex; gap: 0.5rem;">
+                <button id="clear-workout-btn" class="btn" style="padding: 0.3rem 0.7rem; font-size: 0.75rem; border-radius: 6px; display: none;" title="Clear workout plan">
+                  🗑️ Clear
+                </button>
+              </div>
+            </div>
+            <div id="workout-plan-content">
+              <div class="workout-plan-empty">
+                <div class="wp-empty-icon">🏋️‍♂️</div>
+                <h3>No Workout Plan Yet</h3>
+                <p>Fill in your profile on the left and click <strong>"Generate Workout Plan"</strong> to get a personalized, camera-monitored workout session.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Workout History Card -->
+          <div class="dashboard-card" style="margin-top: 1.5rem;">
+            <div class="card-title" style="justify-content: space-between; align-items: center;">
+              <span>🏆 Workout History</span>
+              <button id="clear-wp-history-btn" class="btn" style="padding: 0.3rem 0.7rem; font-size: 0.75rem; border-radius: 6px;" title="Clear history">
+                Clear
+              </button>
+            </div>
+            <div id="wp-history-log" class="verification-log">
+              <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 1rem;">No workouts completed yet. Generate a plan and start training!</p>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ===== GUIDED WORKOUT OVERLAY ===== -->
+      <div id="guided-workout-overlay" class="guided-workout-overlay" style="display: none;">
+        
+        <!-- Top Bar -->
+        <div class="gw-top-bar">
+          <div class="gw-workout-title" id="gw-workout-title">Guided Workout</div>
+          <div class="gw-progress-info">
+            <span id="gw-exercise-progress">Exercise 1/4</span>
+            <span id="gw-set-progress">Set 1/3</span>
+          </div>
+          <button id="gw-stop-btn" class="btn btn-danger" style="padding: 0.4rem 1rem; font-size: 0.85rem;">✕ Stop Workout</button>
+        </div>
+
+        <!-- Main Content -->
+        <div class="gw-main">
+          
+          <!-- Camera Feed -->
+          <div class="gw-camera-section">
+            <div class="gw-video-wrapper">
+              <video id="gw-webcam" autoplay playsinline muted></video>
+              <canvas id="gw-overlay-canvas"></canvas>
+            </div>
+            <div id="gw-feedback" class="hud-feedback-banner hud-correct">Get ready to start!</div>
+          </div>
+
+          <!-- Right HUD Panel -->
+          <div class="gw-hud-panel">
+            
+            <!-- Current Exercise Card -->
+            <div class="gw-exercise-card">
+              <div class="gw-exercise-icon" id="gw-exercise-icon">💪</div>
+              <div class="gw-exercise-name" id="gw-exercise-name">Bicep Curl</div>
+              <div class="gw-exercise-target" id="gw-exercise-target">Target: 12 reps × 3 sets</div>
+            </div>
+
+            <!-- Live Stats -->
+            <div class="gw-stats-grid">
+              <div class="gw-stat">
+                <div class="gw-stat-label">Reps</div>
+                <div class="gw-stat-value" id="gw-rep-count">0</div>
+              </div>
+              <div class="gw-stat">
+                <div class="gw-stat-label">Form</div>
+                <div class="gw-stat-value" id="gw-form-score">100%</div>
+              </div>
+              <div class="gw-stat">
+                <div class="gw-stat-label">Time</div>
+                <div class="gw-stat-value" id="gw-elapsed-time">0:00</div>
+              </div>
+            </div>
+
+            <!-- Exercise Queue -->
+            <div class="gw-queue">
+              <div class="gw-queue-title">Up Next</div>
+              <div id="gw-exercise-queue" class="gw-queue-list">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="gw-controls">
+              <button id="gw-skip-btn" class="btn" style="flex: 1;">⏭ Skip Exercise</button>
+              <button id="gw-pause-btn" class="btn btn-primary" style="flex: 1;">⏸ Pause</button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Rest Timer Overlay -->
+        <div id="gw-rest-overlay" class="gw-rest-overlay" style="display: none;">
+          <div class="gw-rest-content">
+            <div class="gw-rest-label">💤 Rest Period</div>
+            <div class="gw-rest-timer" id="gw-rest-timer">60</div>
+            <div class="gw-rest-next" id="gw-rest-next">Next: Squat — Set 2/3</div>
+            <button id="gw-skip-rest-btn" class="btn btn-primary" style="margin-top: 1.5rem; padding: 0.6rem 2rem;">Skip Rest →</button>
+          </div>
+        </div>
+
+        <!-- Workout Complete Overlay -->
+        <div id="gw-complete-overlay" class="gw-complete-overlay" style="display: none;">
+          <div class="gw-complete-content">
+            <div class="gw-complete-icon">🎉</div>
+            <h2>Workout Complete!</h2>
+            <div class="gw-summary-grid" id="gw-summary-grid">
+              <!-- Populated dynamically -->
+            </div>
+            <button id="gw-finish-btn" class="btn btn-primary" style="margin-top: 2rem; padding: 0.7rem 2.5rem; font-size: 1rem;">🏠 Back to Planner</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
   </main>
 
   <!-- JS entry point -->
