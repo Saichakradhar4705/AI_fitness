@@ -4,15 +4,16 @@
 
 [![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-Vision_0.10-007FFF?style=for-the-badge&logo=google&logoColor=white)](https://developers.google.com/mediapipe)
+[![Groq](https://img.shields.io/badge/Groq-LLM_API-F55036?style=for-the-badge&logo=data:image/svg+xml;base64,&logoColor=white)](https://console.groq.com/)
 [![NVIDIA NIM](https://img.shields.io/badge/NVIDIA-NIM_API-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://build.nvidia.com/)
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![CSS3](https://img.shields.io/badge/CSS-Custom_Properties-1572B6?style=for-the-badge&logo=css3&logoColor=white)](https://developer.mozilla.org/en-US/docs/Web/CSS)
 
 <img src="./public/banner.png" alt="FitAI Coach Banner" width="100%" style="border-radius: 12px; margin: 20px 0; box-shadow: 0 4px 20px rgba(0,0,0,0.5);"/>
 
-**An ultra-premium, real-time AI-powered fitness form correction assistant running entirely in the browser.**
+**An ultra-premium, real-time AI-powered fitness platform running entirely in the browser.**
 
-*FitAI Coach leverages cutting-edge computer vision to track skeletal posture, compute joint angle vectors, detect form violations, and deliver instant audio-visual coaching. It features a fully-integrated NVIDIA NIM LLM Generator to provide bespoke dietary and workout regimes tailored to each user's profile.*
+*FitAI Coach combines cutting-edge computer vision for skeletal pose tracking and form correction with a multi-model AI backend (Groq & NVIDIA NIM) to deliver personalized diet plans, guided workout sessions, food photo verification, and a conversational fitness chat assistant — all from a single, beautiful dashboard.*
 
 </div>
 
@@ -22,7 +23,10 @@
 
 - **⚡ Client-Side Pose Estimation**: Powered by Google MediaPipe's Pose Landmarker model running on WebAssembly (WASM) and GPU-accelerated environments, delivering near-zero latency inference.
 - **🎙️ Real-time Audio Coaching**: Utilizes the Web Speech API's voice synthesis engine to announce reps, track timer holds, and speak instant corrective coaching tips.
-- **🧠 AI Chat Assistant**: Integrates with the **NVIDIA NIM API** (using the `meta/llama-3.1-70b-instruct` model, powered by an NVIDIA API key) to provide interactive, conversational guidance for workout programs, exercises, and nutrition. Strictly configured to only answer fitness and diet queries.
+- **🧠 Multi-Model AI Chat Assistant**: Conversational fitness coach powered by **Groq** (primary, blazing-fast inference) and **NVIDIA NIM** (fallback), with selectable models including Llama 3.3 70B, Llama 3.1 8B, Gemma 2 9B, and Mixtral 8x7B. Strictly scoped to fitness and nutrition topics.
+- **🥗 AI Diet Planner**: Generates complete personalized daily meal plans based on your profile (age, gender, height, weight, activity level, fitness goal, food preference, allergies, and meals-per-day).
+- **📸 Food Photo Verification**: Upload a photo of your meal and the AI (using NVIDIA's Llama 3.2 90B Vision model) checks if you're following your diet plan correctly — with compliance scoring and a verification history log.
+- **🏋️ AI Workout Planner & Guided Workout Mode**: AI generates a structured workout session using camera-monitored exercises. Then launch a **full-screen guided workout overlay** with live pose detection, real-time rep counting, form scoring, rest timers, exercise queuing, and a completion summary.
 - **📊 Interactive HUD Overlay Canvas**:
   - *Skeletal Overlay*: Real-time canvas overlay rendering key nodes and bones (color-coded Gold for correct form, Crimson for violating joints).
   - *Progress Angle Meter*: Beautiful SVG-based circle gauge tracking joint range of motion and form score.
@@ -31,6 +35,7 @@
   - *Chronological Ticker Console*: Monospaced scrolling log terminal reporting real-time activities and system status.
   - *Saved Workout History*: Persists completed sets and statistics (date, duration, reps, average form score) directly to the browser's `LocalStorage`.
 - **🔌 Flexible Input Feed**: Switch instantly between your live Web Camera feed or custom local MP4 video file uploads for offline form analysis.
+- **🔀 Exercise Mismatch Detection**: Automatically detects when the exercise you're performing doesn't match the selected exercise and warns you in real-time.
 
 ---
 
@@ -45,6 +50,39 @@ FitAI Coach incorporates dedicated physics engines for complex exercises:
 | **🤸 Push-up** | Elbow & Core | Elbow flexion & Hip alignment | Elbow angle < 95° (depth), Hip alignment angle > 160° | "Go lower! Chest to floor", "Keep hips flat!" |
 | **⏳ Plank** | Core & Knee | Hip & Knee alignment | Hip angle 162°–195° (no sag/pike), Knee alignment > 165° | "Hips are sagging! Squeeze core", "Lower hips", "Straighten legs" |
 | **🏋️ Deadlift** | Spine & Knee | Torso inclination & Knee extension | Back inclination < 75° (flat back), Hips rising ahead of knees | "Hips rising too fast! Keep chest up", "Keep chest up! Back is too horizontal" |
+
+---
+
+## 🗂️ Application Tabs
+
+FitAI Coach is organized into **4 main tabs**:
+
+### 1. 🎛️ Coach Dashboard
+The core real-time form correction interface. Includes live webcam/video feed with skeletal overlay, exercise selection cards, live session metrics (reps, form quality gauge, workout status), joint angle meter, feedback engine terminal logs, and session history table.
+
+### 2. 💬 AI Chat Assistant
+A conversational AI fitness coach. Features a physical profile panel (height, weight), model selection dropdown (5 models across Groq and NVIDIA), suggestion pills for quick prompts, and a full chat interface with streamed responses. The AI is personality-driven — friendly, casual, and practical.
+
+### 3. 🥗 AI Diet Planner
+A dedicated diet generation and compliance tracking tab:
+- **Diet Profile Form**: Age, gender, activity level, fitness goal, food preference, allergies, and meals-per-day.
+- **AI Diet Plan Generation**: Streamed meal plan with per-meal calorie and macronutrient breakdowns.
+- **Food Photo Verification**: Upload a food photo (with drag-and-drop support) and the AI vision model analyzes compliance against your plan. Results are tagged as ✅ Compliant, ⚠️ Partially Compliant, or ❌ Not Following Plan.
+- **Verification History Log**: Tracks all past meal verifications with timestamps.
+
+### 4. 🏋️ AI Workout Planner
+AI-generated workout sessions with real-time guided execution:
+- **Workout Profile Form**: Experience level, session duration, workout goal, focus area, rest period, and special notes.
+- **AI Plan Generation**: Generates a structured workout using the 5 camera-monitored exercises.
+- **Guided Workout Mode**: A full-screen overlay featuring:
+  - Live camera feed with pose detection overlay
+  - Current exercise card with rep/set targets
+  - Real-time rep counter & form score
+  - Exercise queue showing upcoming exercises
+  - Configurable rest timer between sets
+  - Pause, skip, and stop controls
+  - Workout completion summary with total stats
+- **Workout History Log**: Records completed guided workout sessions.
 
 ---
 
@@ -66,7 +104,9 @@ graph TD
     J -->|Skeletal Overlay Canvas| K[Visual HUD Display]
     J -->|Dynamic Alerts & Meters| K
     J -->|Audio Feedback Queue| L[Web Speech Synth]
-    M[Chat Input & Suggestions] -->|NVIDIA NIM API| N[AI Chat Bubble]
+    M[Chat / Diet / Workout Input] -->|Groq or NVIDIA NIM API| N[AI Response Stream]
+    O[Food Photo Upload] -->|NVIDIA Vision Model| P[Compliance Analysis]
+    Q[Workout Planner] -->|Guided Mode| R[Full-Screen Overlay + Pose Detection]
 ```
 
 ---
@@ -119,9 +159,25 @@ stateDiagram-v2
 ### 3. Audio Rate Throttling
 To prevent overlapping speech and speech synthesizer flooding, voice tips are regulated via a smart queue system with a **3.5s throttle window** for general corrections. Urgent milestones like rep completion bypass the throttle to ensure immediate audio confirmation.
 
-### 4. NVIDIA NIM Chat Pipeline
-- **Profile-Driven Context**: Dynamically injects the user's input **Height (cm)** and **Weight (kg)** into the system prompt. This guides the AI to personalize exercise splits, calorie targets, and meal plans specifically to the user's measurements.
-- **Strict Scope Enforcer**: Sends full conversational context (`chatHistory`) to the `meta/llama-3.1-70b-instruct` model on the NVIDIA NIM API (authenticated via the `VITE_NVIDIA_API_KEY` environment variable). A strict system instruction prompt restricts responses strictly to workouts, exercise form, and nutrition, gracefully declining other topics.
+### 4. Multi-Provider AI Pipeline
+FitAI Coach supports **two LLM providers** with seamless switching:
+
+| Provider | Use Case | Models | Speed |
+| :--- | :--- | :--- | :--- |
+| **Groq** (Primary) | Chat, Diet Plans, Workout Plans | Llama 3.3 70B, Llama 3.1 8B, Gemma 2 9B, Mixtral 8x7B | ⚡ Blazing Fast |
+| **NVIDIA NIM** (Fallback + Vision) | Chat fallback, Food photo verification | Llama 3.3 70B Instruct, Llama 3.2 90B Vision | 🟢 Reliable |
+
+- **Profile-Driven Context**: Dynamically injects the user's **Height (cm)** and **Weight (kg)** into the system prompt. This guides the AI to personalize exercise splits, calorie targets, and meal plans.
+- **Strict Scope Enforcer**: All AI responses are constrained to fitness, exercise form, diet, and nutrition. Non-fitness queries are gracefully declined.
+- **Streamed Responses**: All AI interactions use Server-Sent Events (SSE) streaming for real-time token-by-token rendering.
+
+### 5. Guided Workout Engine
+The workout planner includes a full guided workout engine:
+- AI generates a structured JSON workout plan with exercises, sets, and reps.
+- The guided overlay opens a separate camera feed with its own pose detection loop.
+- Exercises auto-advance when target reps/hold times are reached.
+- Configurable rest timers with skip functionality.
+- A completion summary aggregates total reps, form scores, and elapsed time.
 
 ---
 
@@ -140,14 +196,15 @@ FitAI Coach is designed using modern CSS with custom properties:
 
 Navigate through the codebase using these file links:
 
-- 🌐 [index.html](file:///c:/self-project/ai-fitness-trainer/index.html) — Application dashboard, HUD canvas, and terminal/history grids.
-- ⚙️ [vite.config.js](file:///c:/self-project/ai-fitness-trainer/vite.config.js) — Bundler and development server configurations.
+- 🌐 [index.html](file:///c:/self-project/ai-fitness-trainer/index.html) — Application shell with 4-tab layout (Dashboard, Chat, Diet Planner, Workout Planner), guided workout overlay, and all UI panels.
+- ⚙️ [vite.config.js](file:///c:/self-project/ai-fitness-trainer/vite.config.js) — Bundler config with dev server proxies for Groq and NVIDIA NIM APIs.
+- 🔒 [.env](file:///c:/self-project/ai-fitness-trainer/.env) — Environment variables for `VITE_NVIDIA_API_KEY` and `VITE_GROQ_API_KEY` (git-ignored).
 - 📂 [src/](file:///c:/self-project/ai-fitness-trainer/src/)
-  - 🚀 [main.js](file:///c:/self-project/ai-fitness-trainer/src/main.js) — Entrypoint, frame rendering loop, and tab coordinator.
+  - 🚀 [main.js](file:///c:/self-project/ai-fitness-trainer/src/main.js) — Entrypoint: frame rendering loop, tab coordination, multi-provider AI chat, diet planner (generation + food verification), workout planner (generation + guided workout overlay engine).
   - 🧠 [pose-detector.js](file:///c:/self-project/ai-fitness-trainer/src/pose-detector.js) — MediaPipe WASM model loader and inference wrapper.
-  - 📏 [analyzers.js](file:///c:/self-project/ai-fitness-trainer/src/analyzers.js) — Geometric vector math and FSM exercise state rule engines.
+  - 📏 [analyzers.js](file:///c:/self-project/ai-fitness-trainer/src/analyzers.js) — Geometric vector math, FSM exercise state rule engines, and exercise mismatch auto-detection.
   - 🎨 [ui.js](file:///c:/self-project/ai-fitness-trainer/src/ui.js) — Canvas drawer, audio synthesizer, and dashboard UI updater.
-  - 💅 [style.css](file:///c:/self-project/ai-fitness-trainer/src/style.css) — Custom stylesheet defining glassmorphism, HUD grids, and visual theme.
+  - 💅 [style.css](file:///c:/self-project/ai-fitness-trainer/src/style.css) — Custom stylesheet defining glassmorphism, HUD grids, diet planner, workout planner, guided overlay, and visual theme.
 
 ---
 
@@ -156,6 +213,8 @@ Navigate through the codebase using these file links:
 ### Prerequisites
 - [Node.js](https://nodejs.org/) (v18.0.0 or higher)
 - A modern web browser supporting WebGL and Webcam access (Chrome, Edge, or Safari recommended)
+- **Groq API Key** — Get one free at [console.groq.com](https://console.groq.com/) (primary LLM provider)
+- **NVIDIA NIM API Key** — Get one at [build.nvidia.com](https://build.nvidia.com/) (fallback LLM + vision model for food photo verification)
 
 ### Installation & Launch
 
@@ -171,9 +230,10 @@ Navigate through the codebase using these file links:
    ```
 
 3. **Configure Environment Variables**:
-   Create a `.env` file in the root directory of the project and add your NVIDIA API key:
+   Create a `.env` file in the root directory of the project and add both API keys:
    ```env
    VITE_NVIDIA_API_KEY=your_nvidia_api_key_here
+   VITE_GROQ_API_KEY=your_groq_api_key_here
    ```
 
 4. **Start the local development server**:
@@ -187,6 +247,17 @@ Navigate through the codebase using these file links:
    npm run build
    ```
    *Outputs optimized client bundles in the `dist/` directory, ready to deploy.*
+
+---
+
+## 🔧 Vite Proxy Configuration
+
+The dev server uses reverse proxies to avoid CORS issues when calling external LLM APIs directly from the browser:
+
+| Route | Target | Purpose |
+| :--- | :--- | :--- |
+| `/api-groq/*` | `https://api.groq.com` | Groq LLM API (primary) |
+| `/api-nvidia/*` | `https://integrate.api.nvidia.com` | NVIDIA NIM API (fallback + vision) |
 
 ---
 

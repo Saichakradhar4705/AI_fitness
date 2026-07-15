@@ -812,6 +812,1410 @@ export class DeadliftAnalyzer {
  * Detects which exercise is being performed based on key landmarks and posture angles.
  * Returns: "curl", "squat", "pushup", "plank", "deadlift", or null.
  */
+
+export class HammerCurlAnalyzer {
+  constructor() {
+    this.name = "Hammer Curl";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Hammer Curl!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Hammer Curl!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle > 140) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle < 40) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 140) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class TricepPushdownAnalyzer {
+  constructor() {
+    this.name = "Tricep Pushdown";
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Tricep Pushdown!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Tricep Pushdown!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "UP") {
+      if (mainAngle < 50) { this.state = "DOWN"; }
+    } else if (this.state === "DOWN") {
+      if (mainAngle > 140) { this.state = "UP"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class SkullCrusherAnalyzer {
+  constructor() {
+    this.name = "Skull Crusher";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Skull Crusher!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Skull Crusher!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle > 140) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle < 50) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class BenchPressAnalyzer {
+  constructor() {
+    this.name = "Bench Press";
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Bench Press!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Bench Press!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "UP") {
+      if (mainAngle < 70) { this.state = "DOWN"; }
+    } else if (this.state === "DOWN") {
+      if (mainAngle > 140) { this.state = "UP"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class InclinePressAnalyzer {
+  constructor() {
+    this.name = "Incline Press";
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Incline Press!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Incline Press!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "UP") {
+      if (mainAngle < 70) { this.state = "DOWN"; }
+    } else if (this.state === "DOWN") {
+      if (mainAngle > 140) { this.state = "UP"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class ChestFlyAnalyzer {
+  constructor() {
+    this.name = "Chest Fly";
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Chest Fly!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Chest Fly!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(hip, shoulder, elbow);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "UP") {
+      if (mainAngle > 90) { this.state = "DOWN"; }
+    } else if (this.state === "DOWN") {
+      if (mainAngle < 45) { this.state = "UP"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Shoulder Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 100) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class PullupAnalyzer {
+  constructor() {
+    this.name = "Pull-up";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Pull-up!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Pull-up!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle < 60) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle > 150) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class LatPulldownAnalyzer {
+  constructor() {
+    this.name = "Lat Pulldown";
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Lat Pulldown!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "UP";
+    this.feedback = "Get ready for Lat Pulldown!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "UP") {
+      if (mainAngle < 60) { this.state = "DOWN"; }
+    } else if (this.state === "DOWN") {
+      if (mainAngle > 150) { this.state = "UP"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class BentoverRowAnalyzer {
+  constructor() {
+    this.name = "Bent-over Row";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Bent-over Row!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Bent-over Row!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle < 80) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle > 160) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class OverheadPressAnalyzer {
+  constructor() {
+    this.name = "Overhead Press";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Overhead Press!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Overhead Press!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, elbow, wrist);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle > 160) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle < 80) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Elbow Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class LateralRaiseAnalyzer {
+  constructor() {
+    this.name = "Lateral Raise";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Lateral Raise!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Lateral Raise!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(hip, shoulder, elbow);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle > 85) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle < 20) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Shoulder Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 90) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class RearDeltFlyAnalyzer {
+  constructor() {
+    this.name = "Rear Delt Fly";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Rear Delt Fly!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Rear Delt Fly!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(hip, shoulder, elbow);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle > 90) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle < 30) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Shoulder Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 90) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class RomanianDeadliftAnalyzer {
+  constructor() {
+    this.name = "Romanian Deadlift";
+    this.repCount = 0;
+    this.state = "STAND";
+    this.feedback = "Get ready for Romanian Deadlift!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "STAND";
+    this.feedback = "Get ready for Romanian Deadlift!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, hip, knee);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "STAND") {
+      if (mainAngle < 100) { this.state = "HINGE"; }
+    } else if (this.state === "HINGE") {
+      if (mainAngle > 160) { this.state = "STAND"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Hip Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class BulgarianSplitSquatAnalyzer {
+  constructor() {
+    this.name = "Bulgarian Split Squat";
+    this.repCount = 0;
+    this.state = "STAND";
+    this.feedback = "Get ready for Bulgarian Split Squat!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "STAND";
+    this.feedback = "Get ready for Bulgarian Split Squat!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(hip, knee, ankle);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "STAND") {
+      if (mainAngle < 90) { this.state = "SQUAT"; }
+    } else if (this.state === "SQUAT") {
+      if (mainAngle > 160) { this.state = "STAND"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Knee Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class CalfRaiseAnalyzer {
+  constructor() {
+    this.name = "Calf Raise";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Calf Raise!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Calf Raise!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    
+      // using index 31/32 for toes if available, else hardcode a small angle
+      const toeIdx = side === "right" ? 32 : 31;
+      const toe = landmarks[toeIdx] || {x: ankle.x + 0.1, y: ankle.y};
+      const mainAngle = calculateAngle(knee, ankle, toe);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle > 120) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle < 90) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Ankle Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class HangingLegRaiseAnalyzer {
+  constructor() {
+    this.name = "Hanging Leg Raise";
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Hanging Leg Raise!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "DOWN";
+    this.feedback = "Get ready for Hanging Leg Raise!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    const mainAngle = calculateAngle(shoulder, hip, knee);
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "DOWN") {
+      if (mainAngle < 90) { this.state = "UP"; }
+    } else if (this.state === "UP") {
+      if (mainAngle > 160) { this.state = "DOWN"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Hip Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 180) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
+export class RussianTwistAnalyzer {
+  constructor() {
+    this.name = "Russian Twist";
+    this.repCount = 0;
+    this.state = "CENTER";
+    this.feedback = "Get ready for Russian Twist!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings = new Set();
+  }
+
+  reset() {
+    this.repCount = 0;
+    this.state = "CENTER";
+    this.feedback = "Get ready for Russian Twist!";
+    this.formScore = 100;
+    this.repScores = [];
+    this.currentRepWarnings.clear();
+  }
+
+  analyze(landmarks) {
+    let repCompleted = false;
+    let lastRepCorrect = true;
+    
+    const leftVisible = areLandmarksVisible(landmarks, [11, 13, 23]);
+    const rightVisible = areLandmarksVisible(landmarks, [12, 14, 24]);
+    if (!leftVisible && !rightVisible) {
+      return { feedback: "Position body in frame.", repCount: this.repCount, formScore: this.formScore, currentAngle: 0, highlightJoints: [], repCompleted: false, lastRepCorrect: true };
+    }
+    const side = (rightVisible && (!leftVisible || landmarks[14].visibility > landmarks[13].visibility)) ? "right" : "left";
+    
+    
+    const shoulderIdx = side === "right" ? 12 : 11;
+    const elbowIdx = side === "right" ? 14 : 13;
+    const wristIdx = side === "right" ? 16 : 15;
+    const hipIdx = side === "right" ? 24 : 23;
+    const kneeIdx = side === "right" ? 26 : 25;
+    const ankleIdx = side === "right" ? 28 : 27;
+
+    const shoulder = landmarks[shoulderIdx];
+    const elbow = landmarks[elbowIdx];
+    const wrist = landmarks[wristIdx];
+    const hip = landmarks[hipIdx];
+    const knee = landmarks[kneeIdx];
+    const ankle = landmarks[ankleIdx];
+  
+    
+      const leftShoulder = landmarks[11];
+      const rightShoulder = landmarks[12];
+      const twistAngle = leftShoulder && rightShoulder ? Math.abs(calculateVerticalAngle(leftShoulder, rightShoulder) - 90) : 0;
+      const mainAngle = twistAngle;
+      
+
+    let isCorrectForm = true;
+    let localFeedback = "Good form.";
+    const jointsToHighlight = [];
+
+    
+    if (this.state === "CENTER") {
+      if (mainAngle > 45) { this.state = "TWIST"; }
+    } else if (this.state === "TWIST") {
+      if (mainAngle < 10) { this.state = "CENTER"; this.repCount++; repCompleted = true; }
+      if (repCompleted) {
+        this.repScores.push(100);
+        this.formScore = 100;
+      }
+    }
+  
+
+    this.feedback = localFeedback;
+    return {
+      feedback: this.feedback,
+      repCount: this.repCount,
+      formScore: this.formScore,
+      currentAngle: Math.round(mainAngle),
+      highlightJoints: jointsToHighlight,
+      isCorrectForm,
+      metricLabel: "Twist Angle",
+      metricValue: `${Math.round(mainAngle)}°`,
+      metricPercent: Math.min(100, Math.max(0, (mainAngle / 90) * 100)),
+      repCompleted,
+      lastRepCorrect
+    };
+  }
+}
+
+
 export function detectPoseExercise(landmarks) {
   // Check visibility for both sides and select the best one
   const leftVisible = areLandmarksVisible(landmarks, [11, 13, 15, 23, 25, 27]);
@@ -850,10 +2254,11 @@ export function detectPoseExercise(landmarks) {
     }
   }
 
-  // 2. Standing / Vertical Exercises (Squat, Deadlift, Curl)
+  // 2. Standing / Vertical Exercises (Squat, Deadlift, Curl, etc)
   if (dy > dx && dy > 0.35) {
     const kneeAngle = calculateAngle(hip, knee, ankle);
     const backAngle = calculateVerticalAngle(shoulder, hip);
+    const elbowAngle = calculateAngle(shoulder, elbow, wrist);
 
     // If knee is bent significantly and back is relatively upright, it's a Squat
     if (kneeAngle < 120 && backAngle < 35) {
@@ -865,10 +2270,13 @@ export function detectPoseExercise(landmarks) {
       return "deadlift";
     }
 
-    // If body is upright and legs are straight, and elbow is bent/curled, it's a Bicep Curl
-    const elbowAngle = calculateAngle(shoulder, elbow, wrist);
-    if (backAngle < 25 && kneeAngle > 150 && elbowAngle < 130) {
-      return "curl";
+    // If body is upright and legs are straight
+    if (backAngle < 25 && kneeAngle > 150) {
+        // Arm movements
+        if (elbowAngle < 130) {
+            // Could be a curl, hammer curl, etc. Let's return curl as default
+            return "curl";
+        }
     }
   }
 

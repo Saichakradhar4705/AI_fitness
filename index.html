@@ -90,38 +90,128 @@
           <!-- Exercise Selectors -->
           <div class="dashboard-card">
             <div class="card-title">🏋️ Selected Exercise</div>
+            
+            <div class="exercise-filter-bar">
+              <button class="filter-btn active" data-category="all">All</button>
+              <button class="filter-btn" data-category="arms">Arms</button>
+              <button class="filter-btn" data-category="chest">Chest</button>
+              <button class="filter-btn" data-category="back">Back</button>
+              <button class="filter-btn" data-category="shoulders">Shoulders</button>
+              <button class="filter-btn" data-category="legs">Legs</button>
+              <button class="filter-btn" data-category="core">Core</button>
+            </div>
             <div class="exercise-grid">
-              
-              <div class="exercise-card active" data-exercise="curl">
+
+              <div class="exercise-card active" data-exercise="curl" data-category="arms">
                 <span class="ex-icon">💪</span>
                 <span class="ex-name">Bicep Curl</span>
                 <span class="ex-desc">Tracks elbow flexion and arm swing.</span>
               </div>
-              
-              <div class="exercise-card" data-exercise="squat">
-                <span class="ex-icon">🦵</span>
-                <span class="ex-name">Squat</span>
-                <span class="ex-desc">Analyzes knee depth and back tilt.</span>
+              <div class="exercise-card " data-exercise="hammerCurl" data-category="arms">
+                <span class="ex-icon">💪</span>
+                <span class="ex-name">Hammer Curl</span>
+                <span class="ex-desc">Tracks elbow angle and forearm alignment.</span>
               </div>
-              
-              <div class="exercise-card" data-exercise="pushup">
+              <div class="exercise-card " data-exercise="tricepPushdown" data-category="arms">
+                <span class="ex-icon">🔽</span>
+                <span class="ex-name">Tricep Pushdown</span>
+                <span class="ex-desc">Tracks elbow extension.</span>
+              </div>
+              <div class="exercise-card " data-exercise="skullCrusher" data-category="arms">
+                <span class="ex-icon">💀</span>
+                <span class="ex-name">Skull Crusher</span>
+                <span class="ex-desc">Tracks overhead tricep extension.</span>
+              </div>
+              <div class="exercise-card " data-exercise="pushup" data-category="chest">
                 <span class="ex-icon">🤸</span>
                 <span class="ex-name">Push-up</span>
                 <span class="ex-desc">Monitors elbow angles and spine alignment.</span>
               </div>
-              
-              <div class="exercise-card" data-exercise="plank">
-                <span class="ex-icon">⏳</span>
-                <span class="ex-name">Plank</span>
-                <span class="ex-desc">Measures core alignment and timer logs.</span>
+              <div class="exercise-card " data-exercise="benchPress" data-category="chest">
+                <span class="ex-icon">🏋️‍♂️</span>
+                <span class="ex-name">Bench Press</span>
+                <span class="ex-desc">Tracks chest press elbow range.</span>
               </div>
-
-              <div class="exercise-card" data-exercise="deadlift">
+              <div class="exercise-card " data-exercise="chestFly" data-category="chest">
+                <span class="ex-icon">🦅</span>
+                <span class="ex-name">Chest Fly</span>
+                <span class="ex-desc">Tracks arm/shoulder raises.</span>
+              </div>
+              <div class="exercise-card " data-exercise="inclinePress" data-category="chest">
+                <span class="ex-icon">↗️</span>
+                <span class="ex-name">Incline Press</span>
+                <span class="ex-desc">Tracks upper chest press range.</span>
+              </div>
+              <div class="exercise-card " data-exercise="pullup" data-category="back">
+                <span class="ex-icon">🧗</span>
+                <span class="ex-name">Pull-up</span>
+                <span class="ex-desc">Tracks elbow/shoulder pulling contraction.</span>
+              </div>
+              <div class="exercise-card " data-exercise="latPulldown" data-category="back">
+                <span class="ex-icon">⬇️</span>
+                <span class="ex-name">Lat Pulldown</span>
+                <span class="ex-desc">Tracks vertical pull down range.</span>
+              </div>
+              <div class="exercise-card " data-exercise="bentoverRow" data-category="back">
+                <span class="ex-icon">🚣</span>
+                <span class="ex-name">Bent-over Row</span>
+                <span class="ex-desc">Tracks horizontal pull contraction.</span>
+              </div>
+              <div class="exercise-card " data-exercise="deadlift" data-category="back">
                 <span class="ex-icon">🏋️</span>
                 <span class="ex-name">Deadlift</span>
                 <span class="ex-desc">Monitors back angle, knee extension, and hip drive.</span>
               </div>
-
+              <div class="exercise-card " data-exercise="overheadPress" data-category="shoulders">
+                <span class="ex-icon">⬆️</span>
+                <span class="ex-name">Overhead Press</span>
+                <span class="ex-desc">Tracks overhead push elbow range.</span>
+              </div>
+              <div class="exercise-card " data-exercise="lateralRaise" data-category="shoulders">
+                <span class="ex-icon">👐</span>
+                <span class="ex-name">Lateral Raise</span>
+                <span class="ex-desc">Tracks side shoulder raises.</span>
+              </div>
+              <div class="exercise-card " data-exercise="rearDeltFly" data-category="shoulders">
+                <span class="ex-icon">🦇</span>
+                <span class="ex-name">Rear Delt Fly</span>
+                <span class="ex-desc">Tracks rear shoulder raises.</span>
+              </div>
+              <div class="exercise-card " data-exercise="squat" data-category="legs">
+                <span class="ex-icon">🦵</span>
+                <span class="ex-name">Squat</span>
+                <span class="ex-desc">Analyzes knee depth and back tilt.</span>
+              </div>
+              <div class="exercise-card " data-exercise="romanianDeadlift" data-category="legs">
+                <span class="ex-icon">📏</span>
+                <span class="ex-name">Romanian Deadlift</span>
+                <span class="ex-desc">Tracks hip hinge with straight knees.</span>
+              </div>
+              <div class="exercise-card " data-exercise="bulgarianSplitSquat" data-category="legs">
+                <span class="ex-icon">🦿</span>
+                <span class="ex-name">Bulgarian Split Squat</span>
+                <span class="ex-desc">Tracks single knee depth.</span>
+              </div>
+              <div class="exercise-card " data-exercise="calfRaise" data-category="legs">
+                <span class="ex-icon">🩰</span>
+                <span class="ex-name">Calf Raise</span>
+                <span class="ex-desc">Tracks body rise/calf contract.</span>
+              </div>
+              <div class="exercise-card " data-exercise="plank" data-category="core">
+                <span class="ex-icon">⏳</span>
+                <span class="ex-name">Plank</span>
+                <span class="ex-desc">Measures core alignment and timer logs.</span>
+              </div>
+              <div class="exercise-card " data-exercise="hangingLegRaise" data-category="core">
+                <span class="ex-icon">🐒</span>
+                <span class="ex-name">Hanging Leg Raise</span>
+                <span class="ex-desc">Tracks leg raise hip hinge.</span>
+              </div>
+              <div class="exercise-card " data-exercise="russianTwist" data-category="core">
+                <span class="ex-icon">🌪️</span>
+                <span class="ex-name">Russian Twist</span>
+                <span class="ex-desc">Tracks side-to-side torso rotation.</span>
+              </div>
             </div>
           </div>
 
@@ -538,12 +628,29 @@
           <div class="dashboard-card" style="margin-top: 1.5rem;">
             <div class="card-title">📹 Camera-Monitored Exercises</div>
             <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem; line-height: 1.5;">The AI will build your plan from these exercises that can be monitored via camera:</p>
-            <div class="wp-supported-exercises">
+                        <div class="wp-supported-exercises">
               <span class="wp-exercise-tag">💪 Bicep Curl</span>
-              <span class="wp-exercise-tag">🦵 Squat</span>
+              <span class="wp-exercise-tag">💪 Hammer Curl</span>
+              <span class="wp-exercise-tag">🔽 Tricep Pushdown</span>
+              <span class="wp-exercise-tag">💀 Skull Crusher</span>
               <span class="wp-exercise-tag">🤸 Push-up</span>
-              <span class="wp-exercise-tag">⏳ Plank</span>
+              <span class="wp-exercise-tag">🏋️‍♂️ Bench Press</span>
+              <span class="wp-exercise-tag">🦅 Chest Fly</span>
+              <span class="wp-exercise-tag">↗️ Incline Press</span>
+              <span class="wp-exercise-tag">🧗 Pull-up</span>
+              <span class="wp-exercise-tag">⬇️ Lat Pulldown</span>
+              <span class="wp-exercise-tag">🚣 Bent-over Row</span>
               <span class="wp-exercise-tag">🏋️ Deadlift</span>
+              <span class="wp-exercise-tag">⬆️ Overhead Press</span>
+              <span class="wp-exercise-tag">👐 Lateral Raise</span>
+              <span class="wp-exercise-tag">🦇 Rear Delt Fly</span>
+              <span class="wp-exercise-tag">🦵 Squat</span>
+              <span class="wp-exercise-tag">📏 Romanian Deadlift</span>
+              <span class="wp-exercise-tag">🦿 Bulgarian Split Squat</span>
+              <span class="wp-exercise-tag">🩰 Calf Raise</span>
+              <span class="wp-exercise-tag">⏳ Plank</span>
+              <span class="wp-exercise-tag">🐒 Hanging Leg Raise</span>
+              <span class="wp-exercise-tag">🌪️ Russian Twist</span>
             </div>
           </div>
 

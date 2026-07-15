@@ -7,6 +7,23 @@ import {
   PushupAnalyzer, 
   PlankAnalyzer,
   DeadliftAnalyzer,
+  HammerCurlAnalyzer,
+  TricepPushdownAnalyzer,
+  SkullCrusherAnalyzer,
+  BenchPressAnalyzer,
+  InclinePressAnalyzer,
+  ChestFlyAnalyzer,
+  PullupAnalyzer,
+  LatPulldownAnalyzer,
+  BentoverRowAnalyzer,
+  OverheadPressAnalyzer,
+  LateralRaiseAnalyzer,
+  RearDeltFlyAnalyzer,
+  RomanianDeadliftAnalyzer,
+  BulgarianSplitSquatAnalyzer,
+  CalfRaiseAnalyzer,
+  HangingLegRaiseAnalyzer,
+  RussianTwistAnalyzer,
   detectPoseExercise
 } from './analyzers';
 
@@ -24,7 +41,24 @@ const analyzers = {
   squat: new SquatAnalyzer(),
   pushup: new PushupAnalyzer(),
   plank: new PlankAnalyzer(),
-  deadlift: new DeadliftAnalyzer()
+  deadlift: new DeadliftAnalyzer(),
+  hammerCurl: new HammerCurlAnalyzer(),
+  tricepPushdown: new TricepPushdownAnalyzer(),
+  skullCrusher: new SkullCrusherAnalyzer(),
+  benchPress: new BenchPressAnalyzer(),
+  inclinePress: new InclinePressAnalyzer(),
+  chestFly: new ChestFlyAnalyzer(),
+  pullup: new PullupAnalyzer(),
+  latPulldown: new LatPulldownAnalyzer(),
+  bentoverRow: new BentoverRowAnalyzer(),
+  overheadPress: new OverheadPressAnalyzer(),
+  lateralRaise: new LateralRaiseAnalyzer(),
+  rearDeltFly: new RearDeltFlyAnalyzer(),
+  romanianDeadlift: new RomanianDeadliftAnalyzer(),
+  bulgarianSplitSquat: new BulgarianSplitSquatAnalyzer(),
+  calfRaise: new CalfRaiseAnalyzer(),
+  hangingLegRaise: new HangingLegRaiseAnalyzer(),
+  russianTwist: new RussianTwistAnalyzer()
 };
 
 let activeExercise = "curl";
@@ -89,6 +123,24 @@ function resizeCanvas() {
 // Exercise Selection Logic
 function setupExerciseSelection() {
   const cards = document.querySelectorAll(".exercise-card");
+  const filterBtns = document.querySelectorAll(".filter-btn");
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      filterBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      
+      const category = btn.dataset.category;
+      cards.forEach(card => {
+        if (category === "all" || card.dataset.category === category) {
+          card.style.display = "flex";
+        } else {
+          card.style.display = "none";
+        }
+      });
+    });
+  });
+
   cards.forEach(card => {
     card.addEventListener("click", () => {
       if (isSessionActive) {
@@ -1551,12 +1603,31 @@ function setupWorkoutPlanner() {
 
   const EXERCISE_MAP = {
     'bicep curl': { key: 'curl', icon: '💪', analyzer: () => new BicepCurlAnalyzer() },
-    'squat': { key: 'squat', icon: '🦵', analyzer: () => new SquatAnalyzer() },
+    'hammer curl': { key: 'hammercurl', icon: '💪', analyzer: () => new HammerCurlAnalyzer() },
+    'tricep pushdown': { key: 'triceppushdown', icon: '🔽', analyzer: () => new TricepPushdownAnalyzer() },
+    'skull crusher': { key: 'skullcrusher', icon: '💀', analyzer: () => new SkullCrusherAnalyzer() },
     'push-up': { key: 'pushup', icon: '🤸', analyzer: () => new PushupAnalyzer() },
     'pushup': { key: 'pushup', icon: '🤸', analyzer: () => new PushupAnalyzer() },
     'push up': { key: 'pushup', icon: '🤸', analyzer: () => new PushupAnalyzer() },
+    'bench press': { key: 'benchpress', icon: '🏋️', analyzer: () => new BenchPressAnalyzer() },
+    'chest fly': { key: 'chestfly', icon: '🦅', analyzer: () => new ChestFlyAnalyzer() },
+    'incline press': { key: 'inclinepress', icon: '↗️', analyzer: () => new InclinePressAnalyzer() },
+    'pull-up': { key: 'pullup', icon: '🧗', analyzer: () => new PullupAnalyzer() },
+    'pullup': { key: 'pullup', icon: '🧗', analyzer: () => new PullupAnalyzer() },
+    'lat pulldown': { key: 'latpulldown', icon: '⬇️', analyzer: () => new LatPulldownAnalyzer() },
+    'bent-over row': { key: 'bentoverrow', icon: '🚣', analyzer: () => new BentoverRowAnalyzer() },
+    'bent over row': { key: 'bentoverrow', icon: '🚣', analyzer: () => new BentoverRowAnalyzer() },
+    'deadlift': { key: 'deadlift', icon: '🏋️', analyzer: () => new DeadliftAnalyzer() },
+    'overhead press': { key: 'overheadpress', icon: '⬆️', analyzer: () => new OverheadPressAnalyzer() },
+    'lateral raise': { key: 'lateralraise', icon: '👐', analyzer: () => new LateralRaiseAnalyzer() },
+    'rear delt fly': { key: 'reardeltfly', icon: '🦇', analyzer: () => new RearDeltFlyAnalyzer() },
+    'squat': { key: 'squat', icon: '🦵', analyzer: () => new SquatAnalyzer() },
+    'romanian deadlift': { key: 'romaniandeadlift', icon: '📏', analyzer: () => new RomanianDeadliftAnalyzer() },
+    'bulgarian split squat': { key: 'bulgariansplitsquat', icon: '🦿', analyzer: () => new BulgarianSplitSquatAnalyzer() },
+    'calf raise': { key: 'calfraise', icon: '🩰', analyzer: () => new CalfRaiseAnalyzer() },
     'plank': { key: 'plank', icon: '⏳', analyzer: () => new PlankAnalyzer() },
-    'deadlift': { key: 'deadlift', icon: '🏋️', analyzer: () => new DeadliftAnalyzer() }
+    'hanging leg raise': { key: 'hanginglegraise', icon: '🐒', analyzer: () => new HangingLegRaiseAnalyzer() },
+    'russian twist': { key: 'russiantwist', icon: '🌪️', analyzer: () => new RussianTwistAnalyzer() }
   };
 
   let currentWorkoutPlan = null;
@@ -1600,19 +1671,41 @@ function setupWorkoutPlanner() {
 
     const systemPrompt = `You are a professional fitness trainer AI. Generate a single-day workout plan as a JSON array.
 
-IMPORTANT: You can ONLY use these exact exercises (case-insensitive): Bicep Curl, Squat, Push-up, Plank, Deadlift.
-Do NOT include any other exercises. The user's camera can only track these 5.
+IMPORTANT: You MUST ONLY use the following exercises and their exact icons. Do not include any other exercises.
+- Bicep Curl 💪
+- Hammer Curl 💪
+- Tricep Pushdown 🔽
+- Skull Crusher 💀
+- Push-up 🤸
+- Bench Press 🏋️
+- Chest Fly 🦅
+- Incline Press ↗️
+- Pull-up 🧗
+- Lat Pulldown ⬇️
+- Bent-over Row 🚣
+- Deadlift 🏋️
+- Overhead Press ⬆️
+- Lateral Raise 👐
+- Rear Delt Fly 🦇
+- Squat 🦵
+- Romanian Deadlift 📏
+- Bulgarian Split Squat 🦿
+- Calf Raise 🩰
+- Plank ⏳
+- Hanging Leg Raise 🐒
+- Russian Twist 🌪️
 
 Return ONLY a valid JSON array, no markdown, no explanation. Each element:
 {
   "exercise": "Exercise Name",
+  "icon": "icon exactly as listed above",
   "sets": number,
   "reps": number,
   "notes": "brief form tip"
 }
 
-For Plank, use "reps" as hold duration in seconds (e.g. 30 for 30s hold).
-Adjust sets/reps based on experience level and goal. Typically 3-6 exercises, 2-4 sets each.`;
+For static holds like Plank, use "reps" as hold duration in seconds (e.g. 30 for 30s hold).
+Adjust sets/reps based on experience level and goal. Provide a comprehensive, full workout plan. Typically 5-8 exercises, 3-4 sets each.`;
 
     const userPrompt = `Generate a workout plan with these parameters:
 - Experience: ${experience}
@@ -1656,16 +1749,12 @@ Return ONLY the JSON array.`;
 
       const exercises = JSON.parse(jsonMatch[0]);
 
-      // Validate exercises against our map
-      const validExercises = exercises.filter(ex => {
-        const name = ex.exercise.toLowerCase();
-        return EXERCISE_MAP[name] !== undefined;
-      });
-
-      if (validExercises.length === 0) throw new Error('No recognized exercises in the plan. Please try again.');
+      if (!exercises || !Array.isArray(exercises) || exercises.length === 0) {
+        throw new Error('AI did not return a valid exercise list. Please try again.');
+      }
 
       const plan = {
-        exercises: validExercises,
+        exercises: exercises,
         restPeriod: parseInt(restPeriod),
         goal: goal,
         focus: focus,
@@ -1677,7 +1766,7 @@ Return ONLY the JSON array.`;
       localStorage.setItem('fitai_workout_plan', JSON.stringify(plan));
       renderWorkoutPlan(plan);
       if (clearWorkoutBtn) clearWorkoutBtn.style.display = 'inline-flex';
-      ui.logTerminal(`Workout plan generated: ${validExercises.length} exercises`, 'success');
+      ui.logTerminal(`Workout plan generated: ${exercises.length} exercises`, 'success');
 
     } catch (err) {
       workoutPlanContent.innerHTML = `<div class="workout-plan-empty"><h3 style="color: #ef4444;">Error</h3><p>${err.message}</p></div>`;
@@ -1720,7 +1809,7 @@ Return ONLY the JSON array.`;
     plan.exercises.forEach((ex, i) => {
       const name = ex.exercise.toLowerCase();
       const mapped = EXERCISE_MAP[name];
-      const icon = mapped ? mapped.icon : '💪';
+      const icon = mapped ? mapped.icon : (ex.icon || '💪');
       const isPlank = name === 'plank';
       const repLabel = isPlank ? `${ex.reps}s hold` : `${ex.reps} reps`;
 
@@ -1821,6 +1910,7 @@ Return ONLY the JSON array.`;
     });
 
     if (queue.length === 0) {
+      alert('None of the exercises in this plan support camera tracking. Please perform them manually.');
       stopGuidedWorkout();
       return;
     }
@@ -1842,7 +1932,7 @@ Return ONLY the JSON array.`;
       plan.exercises.forEach(ex => {
         const name = ex.exercise.toLowerCase();
         const mapped = EXERCISE_MAP[name];
-        const icon = mapped ? mapped.icon : '💪';
+        const icon = mapped ? mapped.icon : (ex.icon || '💪');
         const currentExIdx = getExerciseIndex(queueIdx);
 
         let cls = '';
