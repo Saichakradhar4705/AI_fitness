@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api-nvidia/:match*",
+      "destination": "https://integrate.api.nvidia.com/:match*"
+    },
+    {
+      "source": "/api-groq/:match*",
+      "destination": "https://api.groq.com/:match*"
+    }
+  ]
+}
